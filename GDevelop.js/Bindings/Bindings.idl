@@ -3734,6 +3734,7 @@ interface AbstractEventsBasedEntity {
     [Const, Ref] DOMString GetPreviewIconUrl();
     [Const, Ref] DOMString GetIconUrl();
     [Const, Ref] DOMString GetHelpPath();
+    [Ref] VectorString GetSearchPhrases();
 
     void SerializeTo([Ref] SerializerElement element);
     void UnserializeFrom([Ref] Project project, [Const, Ref] SerializerElement element);
@@ -3971,6 +3972,7 @@ interface EventsFunctionsExtension {
     [Ref] EventsFunctionsExtension SetCategory([Const] DOMString category);
     [Const, Ref] DOMString GetCategory();
     [Ref] VectorString GetTags();
+    [Ref] VectorString GetSearchPhrases();
     [Ref] VectorString GetAuthorIds();
     [Ref] EventsFunctionsExtension SetAuthor([Const] DOMString author);
     [Const, Ref] DOMString GetAuthor();

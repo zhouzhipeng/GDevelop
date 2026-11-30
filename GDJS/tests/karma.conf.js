@@ -218,6 +218,7 @@ module.exports = function (config) {
       `${gdjsRuntimePath}/RuntimeCustomObjectLayer.js`,
       `${gdjsRuntimePath}/timer.js`,
       `${gdjsRuntimePath}/inputmanager.js`,
+      `${gdjsRuntimePath}/inputfocusmanager.js`,
       `${gdjsRuntimePath}/capturemanager.js`,
       `${gdjsRuntimePath}/runtimegame.js`,
       `${gdjsRuntimePath}/variable.js`,
@@ -252,6 +253,7 @@ module.exports = function (config) {
       //Extensions:
       `${gdjsRuntimePath}/Extensions/DraggableBehavior/draggableruntimebehavior.js`,
       `${gdjsRuntimePath}/Extensions/AnchorBehavior/anchorruntimebehavior.js`,
+      `${gdjsRuntimePath}/Extensions/InterfaceElement/interfaceelementruntimebehavior.js`,
       `${gdjsRuntimePath}/Extensions/PlatformBehavior/platformerobjectruntimebehavior.js`,
       `${gdjsRuntimePath}/Extensions/PlatformBehavior/platformruntimebehavior.js`,
       `${gdjsRuntimePath}/Extensions/LinkedObjects/linkedobjects.js`,
