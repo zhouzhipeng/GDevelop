@@ -289,7 +289,8 @@ const arrangeDebuggerPopOutWithLatestPreview = parentWindowId => {
     !previewWindow ||
     !debuggerWindow ||
     previewWindow.isDestroyed() ||
-    debuggerWindow.isDestroyed()
+    debuggerWindow.isDestroyed() ||
+    closingDebuggerPopOutWindowIds.has(debuggerWindow.id)
   ) {
     return false;
   }
@@ -375,14 +376,14 @@ const setDebuggerPopOutWindow = (parentWindowId, debuggerWindow) => {
 
   debuggerWindow.on('closed', () => {
     closingDebuggerPopOutWindowIds.delete(debuggerWindow.id);
-    const wasClosedAfterLastPreview = debuggerPopOutCloseCoordinator.consumeClosingAfterLastPreview(
+    const keepPreviewsRunning = debuggerPopOutCloseCoordinator.consumeKeepPreviewsOnClose(
       debuggerWindow.id
     );
 
     if (debuggerPopOutWindows.get(parentWindowId) === debuggerWindow) {
       debuggerPopOutWindows.delete(parentWindowId);
     }
-    if (!wasClosedAfterLastPreview) {
+    if (!keepPreviewsRunning) {
       sendDebuggerPopOutCloseRequested(parentWindowId);
       closePreviewWindowsForParent(parentWindowId);
     }
@@ -393,7 +394,10 @@ const setDebuggerPopOutWindow = (parentWindowId, debuggerWindow) => {
   });
 };
 
-const sendDebuggerPopOutCloseRequested = parentWindowId => {
+const sendDebuggerPopOutCloseRequested = (
+  parentWindowId,
+  keepPreviewsRunning
+) => {
   const parentWindow =
     parentWindowId !== null ? BrowserWindow.fromId(parentWindowId) : null;
   if (
@@ -402,28 +406,42 @@ const sendDebuggerPopOutCloseRequested = parentWindowId => {
     parentWindow.webContents &&
     !parentWindow.webContents.isDestroyed()
   ) {
-    parentWindow.webContents.send('debugger-popout-close-requested');
+    parentWindow.webContents.send(
+      'debugger-popout-close-requested',
+      keepPreviewsRunning
+    );
     return true;
   }
   return false;
 };
 
-const closeDebuggerPopOutWindow = parentWindowId => {
+const closeDebuggerPopOutWindow = (
+  parentWindowId,
+  { keepPreviewsRunning = false } = {}
+) => {
   const debuggerWindow = debuggerPopOutWindows.get(parentWindowId);
-  if (!debuggerWindow || debuggerWindow.isDestroyed()) return false;
+  if (
+    !debuggerWindow ||
+    debuggerWindow.isDestroyed() ||
+    closingDebuggerPopOutWindowIds.has(debuggerWindow.id)
+  ) {
+    return false;
+  }
 
   let parentWasNotified = false;
 
   try {
-    debuggerPopOutCloseCoordinator.markClosingAfterLastPreview(
-      debuggerWindow.id
-    );
+    debuggerPopOutCloseCoordinator.keepPreviewsOnClose(debuggerWindow.id);
     closingDebuggerPopOutWindowIds.add(debuggerWindow.id);
-    parentWasNotified = sendDebuggerPopOutCloseRequested(parentWindowId);
+    parentWasNotified = sendDebuggerPopOutCloseRequested(
+      parentWindowId,
+      keepPreviewsRunning
+    );
 
     if (typeof debuggerWindow.setParentWindow === 'function') {
       debuggerWindow.setParentWindow(null);
     }
+    if (keepPreviewsRunning) debuggerWindow.hide();
 
     const closeDebuggerWindow = () => {
       try {
@@ -794,4 +812,5 @@ module.exports = {
   injectPreviewUserGesture,
   capturePreviewPage,
   setDebuggerPopOutWindow,
+  closeDebuggerPopOutWindow,
 };

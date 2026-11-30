@@ -136,6 +136,7 @@ export const getInitialPreferences = (): {
   newProjectsDefaultFolder: any,
   newProjectsDefaultStorageProviderName: string,
   openDiagnosticReportAutomatically: boolean,
+  openDebugPanelOnLocalPreview: boolean,
   previewCrashReportUploadLevel: string,
   projectLastUsedPaths: {},
   recentProjectFiles: any,
@@ -347,6 +348,10 @@ export default class PreferencesProvider extends React.Component<Props, State> {
     ): any),
     // $FlowFixMe[method-unbinding]
     setOpenDiagnosticReportAutomatically: (this._setOpenDiagnosticReportAutomatically.bind(
+      this
+    ): any),
+    // $FlowFixMe[method-unbinding]
+    setOpenDebugPanelOnLocalPreview: (this._setOpenDebugPanelOnLocalPreview.bind(
       this
     ): any),
     // $FlowFixMe[method-unbinding]
@@ -814,6 +819,18 @@ export default class PreferencesProvider extends React.Component<Props, State> {
 
   _getOpenDiagnosticReportAutomatically(): any {
     return this.state.values.openDiagnosticReportAutomatically;
+  }
+
+  _setOpenDebugPanelOnLocalPreview(openDebugPanelOnLocalPreview: boolean) {
+    this.setState(
+      state => ({
+        values: {
+          ...state.values,
+          openDebugPanelOnLocalPreview,
+        },
+      }),
+      () => this._persistValuesToLocalStorage(this.state)
+    );
   }
 
   _setBlockPreviewAndExportOnDiagnosticErrors(

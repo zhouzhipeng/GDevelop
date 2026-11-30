@@ -65,6 +65,7 @@ const {
   injectPreviewUserGesture,
   capturePreviewPage,
   setDebuggerPopOutWindow,
+  closeDebuggerPopOutWindow,
 } = require('./PreviewWindow');
 const {
   imageExtenderScheme,
@@ -1185,6 +1186,20 @@ app.on('ready', async function() {
   });
   ipcMain.handle('preview-close', async (event, options) => {
     return closePreviewWindow(options.windowId);
+  });
+
+  ipcMain.handle('dismiss-debugger-popout', event => {
+    const parentWindow = BrowserWindow.fromWebContents(event.sender);
+    if (
+      !parentWindow ||
+      !mainWindows.has(parentWindow) ||
+      event.senderFrame !== event.sender.mainFrame
+    ) {
+      return false;
+    }
+    return closeDebuggerPopOutWindow(parentWindow.id, {
+      keepPreviewsRunning: true,
+    });
   });
 
   ipcMain.handle('preview-close-all', async () => {

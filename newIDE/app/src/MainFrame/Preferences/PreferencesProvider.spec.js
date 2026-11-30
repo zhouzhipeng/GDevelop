@@ -57,4 +57,23 @@ describe('PreferencesProvider', () => {
       'mcpServerAuthorizationToken'
     );
   });
+
+  test('defaults to opening the debug panel and preserves an unchecked preference', () => {
+    expect(getInitialPreferences().openDebugPanelOnLocalPreview).toBe(true);
+
+    localStorage.setItem('gd-preferences', '{}');
+    expect(loadPreferencesFromLocalStorage()).toHaveProperty(
+      'openDebugPanelOnLocalPreview',
+      true
+    );
+
+    localStorage.setItem(
+      'gd-preferences',
+      JSON.stringify({ openDebugPanelOnLocalPreview: false })
+    );
+    expect(loadPreferencesFromLocalStorage()).toHaveProperty(
+      'openDebugPanelOnLocalPreview',
+      false
+    );
+  });
 });

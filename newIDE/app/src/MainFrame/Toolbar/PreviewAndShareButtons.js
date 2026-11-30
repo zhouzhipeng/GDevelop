@@ -20,9 +20,7 @@ export type PreviewAndShareButtonsProps = {|
     |}
   ) => Promise<void>,
   onOpenDebugger: () => void | Promise<boolean>,
-  onNetworkPreview: () => void,
-  onHotReloadPreview: () => void,
-  onNetworkPreview: () => Promise<void>,
+  onNetworkPreview: (shouldOpenDebugPanel: boolean) => Promise<void>,
   onHotReloadPreview: () => Promise<void>,
   onLaunchPreviewWithDiagnosticReport: () => Promise<void>,
   displayCollisionShapesInPreview: boolean,
@@ -62,6 +60,8 @@ const PreviewAndShareButtons: React.ComponentType<PreviewAndShareButtonsProps> =
     isSharingEnabled,
   }: PreviewAndShareButtonsProps) {
     const preferences = React.useContext(PreferencesContext);
+    const { openDebugPanelOnLocalPreview } = preferences.values;
+    const { setOpenDebugPanelOnLocalPreview } = preferences;
     const { isMobile } = useResponsiveWindowSize();
     // Launching or hot-reloading a preview while a gameplay test runs would
     // interfere with it (the game also ignores these commands as a backstop).
@@ -72,7 +72,7 @@ const PreviewAndShareButtons: React.ComponentType<PreviewAndShareButtonsProps> =
         [
           {
             label: i18n._(t`Start Local Preview`),
-            click: onNetworkPreview,
+            click: () => onNetworkPreview(openDebugPanelOnLocalPreview),
             enabled: canDoNetworkPreview && !isGameplayTestRunInProgress,
           },
           preferences.values.openDiagnosticReportAutomatically
@@ -117,6 +117,17 @@ const PreviewAndShareButtons: React.ComponentType<PreviewAndShareButtonsProps> =
               },
             ],
           },
+          canDoNetworkPreview
+            ? {
+                type: 'checkbox',
+                label: i18n._(t`Open Debug Panel`),
+                checked: openDebugPanelOnLocalPreview,
+                click: () =>
+                  setOpenDebugPanelOnLocalPreview(
+                    !openDebugPanelOnLocalPreview
+                  ),
+              }
+            : null,
           {
             type: 'checkbox',
             label: i18n._(t`Display collision shapes`),
@@ -198,6 +209,8 @@ const PreviewAndShareButtons: React.ComponentType<PreviewAndShareButtonsProps> =
         hasPreviewsRunning,
         isGameplayTestRunInProgress,
         preferences.values.openDiagnosticReportAutomatically,
+        openDebugPanelOnLocalPreview,
+        setOpenDebugPanelOnLocalPreview,
         onLaunchPreviewWithDiagnosticReport,
         displayCollisionShapesInPreview,
         setDisplayCollisionShapesInPreview,
@@ -223,9 +236,21 @@ const PreviewAndShareButtons: React.ComponentType<PreviewAndShareButtonsProps> =
           return;
         }
 
+        if (canDoNetworkPreview && !openDebugPanelOnLocalPreview) {
+          await onPreviewWithoutHotReload({ forceAlwaysOnTopInPreview: true });
+          return;
+        }
+
         await onOpenDebugger();
       },
-      [hasPreviewsRunning, onHotReloadPreview, onOpenDebugger]
+      [
+        hasPreviewsRunning,
+        onHotReloadPreview,
+        canDoNetworkPreview,
+        openDebugPanelOnLocalPreview,
+        onPreviewWithoutHotReload,
+        onOpenDebugger,
+      ]
     );
 
     return (

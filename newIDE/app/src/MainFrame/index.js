@@ -407,6 +407,15 @@ const remote = optionalRequire('@electron/remote');
 const electronApp = remote ? remote.app : null;
 const ipcRendererForUpdates = ipcRenderer;
 
+const dismissDebuggerPopOut = async (): Promise<void> => {
+  if (!ipcRenderer) return;
+  try {
+    await ipcRenderer.invoke('dismiss-debugger-popout');
+  } catch (error) {
+    console.warn('Unable to dismiss the debugger window:', error);
+  }
+};
+
 const GD_STARTUP_TIMES = global.GD_STARTUP_TIMES || [];
 
 const gd: libGDevelop = global.gd;
@@ -1831,13 +1840,18 @@ const MainFrame = (props: Props): React.MixedElement => {
     () => {
       if (!ipcRenderer) return;
 
-      const onDebuggerPopOutCloseRequested = () => {
-        cancelPendingPreviewLaunchAfterWindowClosed(
-          'the debugger window was closed'
-        );
-        releaseCancelledPreviewPreparation(
-          'the debugger window was closed before preview preparation finished'
-        );
+      const onDebuggerPopOutCloseRequested = (
+        _event: any,
+        keepPreviewsRunning?: boolean
+      ) => {
+        if (!keepPreviewsRunning) {
+          cancelPendingPreviewLaunchAfterWindowClosed(
+            'the debugger window was closed'
+          );
+          releaseCancelledPreviewPreparation(
+            'the debugger window was closed before preview preparation finished'
+          );
+        }
         setState(prevState => {
           const debuggerTab = getEditorTabOpenedWithKey(
             prevState.editorTabs,
@@ -4705,11 +4719,6 @@ const MainFrame = (props: Props): React.MixedElement => {
     [currentProject, launchPreview, getHotReloadPreviewLaunchCaptureOptions]
   );
 
-  const launchNetworkPreview = React.useCallback(
-    () => launchPreview({ networkPreview: true, hotReload: false }),
-    [launchPreview]
-  );
-
   const launchPreviewWithDiagnosticReport = React.useCallback(
     () => launchPreview({ forceDiagnosticReport: true }),
     [launchPreview]
@@ -5366,6 +5375,30 @@ const MainFrame = (props: Props): React.MixedElement => {
     authenticatedUser,
     TRIVIAL_FIRST_DEBUG,
     _openDebugger
+  );
+
+  const { openDebugPanelOnLocalPreview } = preferences.values;
+  React.useEffect(
+    () => {
+      if (!openDebugPanelOnLocalPreview) dismissDebuggerPopOut();
+    },
+    [openDebugPanelOnLocalPreview]
+  );
+
+  const launchNetworkPreview = React.useCallback(
+    async (shouldOpenDebugPanel: boolean) => {
+      if (shouldOpenDebugPanel && !(await openDebugger())) {
+        return;
+      }
+      if (!shouldOpenDebugPanel) await dismissDebuggerPopOut();
+
+      await launchPreview({
+        networkPreview: true,
+        hotReload: false,
+        skipDiagnosticErrorBlocking: shouldOpenDebugPanel,
+      });
+    },
+    [openDebugger, launchPreview]
   );
 
   const launchDebuggerAndPreview = React.useCallback(
@@ -8691,7 +8724,8 @@ const MainFrame = (props: Props): React.MixedElement => {
     onLaunchPreview: launchNewPreview,
     onHotReloadPreview: launchHotReloadPreview,
     onLaunchDebugPreview: launchDebuggerAndPreview,
-    onLaunchNetworkPreview: launchNetworkPreview,
+    onLaunchNetworkPreview: () =>
+      launchNetworkPreview(openDebugPanelOnLocalPreview),
     onLaunchPreviewWithDiagnosticReport: launchPreviewWithDiagnosticReport,
     onOpenDiagnosticReport: () => setDiagnosticReportDialogOpen(true),
     onOpenHomePage: openHomePage,

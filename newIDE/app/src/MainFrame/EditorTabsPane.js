@@ -149,7 +149,7 @@ export type EditorTabsPaneCommonProps = {|
       forceAlwaysOnTopInPreview?: boolean,
     |}
   ) => Promise<void>,
-  launchNetworkPreview: () => Promise<void>,
+  launchNetworkPreview: (shouldOpenDebugPanel: boolean) => Promise<void>,
   launchHotReloadPreview: () => Promise<void>,
   launchPreviewWithDiagnosticReport: () => Promise<void>,
   displayCollisionShapesInPreview: boolean,

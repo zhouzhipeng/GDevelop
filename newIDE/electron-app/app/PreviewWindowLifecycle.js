@@ -1,12 +1,12 @@
 const createDebuggerPopOutCloseCoordinator = () => {
-  const debuggerWindowIdsClosingAfterLastPreview = new Set();
+  const debuggerWindowIdsKeepingPreviewsOnClose = new Set();
 
   return {
-    markClosingAfterLastPreview: debuggerWindowId => {
-      debuggerWindowIdsClosingAfterLastPreview.add(debuggerWindowId);
+    keepPreviewsOnClose: debuggerWindowId => {
+      debuggerWindowIdsKeepingPreviewsOnClose.add(debuggerWindowId);
     },
-    consumeClosingAfterLastPreview: debuggerWindowId =>
-      debuggerWindowIdsClosingAfterLastPreview.delete(debuggerWindowId),
+    consumeKeepPreviewsOnClose: debuggerWindowId =>
+      debuggerWindowIdsKeepingPreviewsOnClose.delete(debuggerWindowId),
   };
 };
 
