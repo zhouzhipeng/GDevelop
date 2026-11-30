@@ -30,11 +30,17 @@ describe('desktop extension inventory', () => {
       expect(receipt.results.length).toBe(
         receipt.expectedNumberOfJSExtensionModulesLoaded
       );
-      expect(
-        receipt.results.some(({ extensionModulePath }) =>
-          extensionModulePath.includes(path.join('SvgUI', 'JsExtension.js'))
-        )
-      ).toBe(true);
+      const modulePaths = receipt.results.map(
+        ({ extensionModulePath }) => extensionModulePath
+      );
+      expect(modulePaths).toEqual(
+        expect.arrayContaining([
+          expect.stringContaining(path.join('SvgUI', 'JsExtension.js')),
+          expect.stringContaining(
+            path.join('InterfaceElement', 'JsExtension.js')
+          ),
+        ])
+      );
     }
   );
 });
