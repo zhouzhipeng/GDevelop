@@ -321,6 +321,7 @@ const compileEditor = (record, state) => {
       'window_mask',
       'selected_layer',
       'mode',
+      'editor_mode',
     ],
     [],
     'editor',
@@ -414,6 +415,14 @@ const compileEditor = (record, state) => {
       editor.mode,
       ['instances-editor', 'embedded-game'],
       'mode',
+      record,
+      state
+    );
+  if (editor.editor_mode !== undefined)
+    output.editorMode = expectEnum(
+      editor.editor_mode,
+      ['2d-editor', '3d-editor'],
+      'editor_mode',
       record,
       state
     );
@@ -1671,6 +1680,7 @@ const decompileEditor = (settings, layerNames = null) => {
       'windowMask',
       'selectedLayer',
       'gameEditorMode',
+      'editorMode',
     ],
     'editor'
   );
@@ -1732,6 +1742,8 @@ const decompileEditor = (settings, layerNames = null) => {
     );
   if (settings.gameEditorMode !== undefined)
     output.mode = settings.gameEditorMode;
+  if (settings.editorMode !== undefined)
+    output.editor_mode = settings.editorMode;
   return output;
 };
 

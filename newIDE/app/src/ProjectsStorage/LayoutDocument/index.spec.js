@@ -35,6 +35,19 @@ const document = () => ({
 });
 
 describe('shared layout data validation through GDevelop Language (GDL)', () => {
+  test('preserves the 2D or 3D editor mode written by the scene editor', () => {
+    const original = compileLayoutDocument(document(), context);
+    original.uiSettings.editorMode = '3d-editor';
+    const source = serializeSettingsDocument(
+      'scene',
+      { name: 'Battle', order: 0 },
+      decompileLayoutDocument(original, context)
+    );
+    expect(source).toContain('editor_mode = "3d-editor"');
+    expect(
+      compileLayoutDocument(decodeSettingsDocument(source).layout, context)
+    ).toEqual(original);
+  });
   test('preserves interleaved global order, inactive dimensions, camera modes and 3D fields', () => {
     const data = document();
     Object.assign(data.layers[0], {

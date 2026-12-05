@@ -1191,6 +1191,7 @@ const layoutNodeSchema = {
     window_mask: scalar('boolean'),
     selected_layer: scalar('string'),
     mode: enumeration(['instances-editor', 'embedded-game']),
+    editor_mode: enumeration(['2d-editor', '3d-editor']),
   }),
   camera: record({
     size: {
