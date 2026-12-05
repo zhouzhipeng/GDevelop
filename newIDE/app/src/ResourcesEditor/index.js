@@ -3,6 +3,7 @@ import { t, Trans } from '@lingui/macro';
 
 import * as React from 'react';
 import { I18n } from '@lingui/react';
+import { type ResourceUsagesNavigationProps } from './ResourcePropertiesEditor/ResourceUsagesList';
 import ResourcePropertiesEditor, {
   type ResourcePropertiesEditorInterface,
 } from './ResourcePropertiesEditor';
@@ -166,6 +167,8 @@ type State = {|
   isPropertiesShown: boolean,
   workingDeskHeight: number,
   toolsWidth: number,
+  // Kept here so that the usages stay shown when selecting other resources.
+  areResourceUsagesExpanded: boolean,
 |};
 
 type Props = {|
@@ -181,6 +184,7 @@ type Props = {|
   fileMetadata: ?FileMetadata,
   storageProvider: StorageProvider,
   onSave: () => Promise<?FileMetadata>,
+  ...ResourceUsagesNavigationProps,
 |};
 
 export type ResourcesEditorProjectFileSelectionSnapshot = {|
@@ -252,6 +256,7 @@ export default class ResourcesEditor extends React.Component<Props, State> {
     isPropertiesShown: false,
     workingDeskHeight: initialLayout.workingDeskHeight,
     toolsWidth: initialLayout.toolsWidth,
+    areResourceUsagesExpanded: false,
   };
 
   componentDidMount() {
@@ -650,6 +655,18 @@ export default class ResourcesEditor extends React.Component<Props, State> {
               resourceManagementProps={resourceManagementProps}
               i18n={i18n}
               hidePreview
+              onOpenLayout={this.props.onOpenLayout}
+              onOpenCustomObjectEditor={this.props.onOpenCustomObjectEditor}
+              onNavigateToEventFromGlobalSearch={
+                this.props.onNavigateToEventFromGlobalSearch
+              }
+              onOpenEventsFunctionsExtension={
+                this.props.onOpenEventsFunctionsExtension
+              }
+              areResourceUsagesExpanded={this.state.areResourceUsagesExpanded}
+              onResourceUsagesExpandedChange={areResourceUsagesExpanded =>
+                this.setState({ areResourceUsagesExpanded })
+              }
             />
           )}
         </I18n>

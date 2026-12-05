@@ -604,6 +604,8 @@ export class Project extends EmscriptenObject {
   getGameResolutionHeight(): number;
   getAdaptGameResolutionAtRuntime(): boolean;
   setAdaptGameResolutionAtRuntime(adaptGameResolutionAtRuntime: boolean): void;
+  getStartDesktopAppInFullscreen(): boolean;
+  setStartDesktopAppInFullscreen(enable: boolean): void;
   setScaleMode(scaleMode: string): void;
   getScaleMode(): string;
   setPixelsRounding(pixelsRounding: boolean): void;
@@ -620,6 +622,8 @@ export class Project extends EmscriptenObject {
   setMinimumFPS(fps: number): void;
   setFolderProject(enable: boolean): void;
   isFolderProject(): boolean;
+  setMetricsEnabled(enable: boolean): void;
+  areMetricsEnabled(): boolean;
   setUseDeprecatedZeroAsDefaultZOrder(enable: boolean): void;
   getUseDeprecatedZeroAsDefaultZOrder(): boolean;
   setUseDeprecatedZeroAsDefaultStringVariable(enable: boolean): void;
@@ -701,6 +705,9 @@ export class Project extends EmscriptenObject {
   getLayoutsRootFolder(): LayoutFolderOrLayout;
   getExternalLayoutsRootFolder(): ExternalLayoutFolderOrExternalLayout;
   getExternalEventsRootFolder(): ExternalEventsFolderOrExternalEvents;
+  getEventsFunctionsExtensionsRootFolder(): ExtensionFolderOrExtension;
+  addDefaultEventsFunctionsExtensionsFolders(): void;
+  moveEventsFunctionsExtensionToDefaultFolder(name: string): void;
 }
 
 export class LayoutFolderOrLayout extends EmscriptenObject {
@@ -785,6 +792,27 @@ export class TestFolderOrTest extends EmscriptenObject {
   moveChild(oldIndex: number, newIndex: number): void;
   removeFolderChild(childToRemove: TestFolderOrTest): void;
   isADescendantOf(otherFolderOrItem: TestFolderOrTest): boolean;
+}
+
+export class ExtensionFolderOrExtension extends EmscriptenObject {
+  constructor();
+  isFolder(): boolean;
+  isRootFolder(): boolean;
+  getItem(): EventsFunctionsExtension;
+  getFolderName(): string;
+  setFolderName(name: string): void;
+  hasItemNamed(name: string): boolean;
+  getItemNamed(name: string): ExtensionFolderOrExtension;
+  getChildrenCount(): number;
+  getChildAt(pos: number): ExtensionFolderOrExtension;
+  getItemChild(name: string): ExtensionFolderOrExtension;
+  getChildPosition(child: ExtensionFolderOrExtension): number;
+  getParent(): ExtensionFolderOrExtension;
+  insertNewFolder(name: string, newPosition: number): ExtensionFolderOrExtension;
+  moveFolderOrItemToAnotherFolder(folderOrItem: ExtensionFolderOrExtension, newParentFolder: ExtensionFolderOrExtension, newPosition: number): void;
+  moveChild(oldIndex: number, newIndex: number): void;
+  removeFolderChild(childToRemove: ExtensionFolderOrExtension): void;
+  isADescendantOf(otherFolderOrItem: ExtensionFolderOrExtension): boolean;
 }
 
 export class ObjectsContainersList extends EmscriptenObject {
@@ -1940,6 +1968,7 @@ export class ObjectMetadata extends EmscriptenObject {
   getAllStrExpressions(): MapStringExpressionMetadata;
   setIncludeFile(includeFile: string): ObjectMetadata;
   addIncludeFile(includeFile: string): ObjectMetadata;
+  addInGameEditorIncludeFile(includeFile: string): ObjectMetadata;
   getDefaultBehaviors(): SetString;
   hasDefaultBehavior(behaviorType: string): boolean;
   addDefaultBehavior(behaviorType: string): ObjectMetadata;
@@ -3080,6 +3109,30 @@ export class ObjectsUsingResourceCollector extends EmscriptenObject {
   constructor(resourcesManager: ResourcesContainer, resourceName: string);
   getObjectNames(): VectorString;
   launch(container: ObjectsContainer): void;
+}
+
+export class ResourceUsage extends EmscriptenObject {
+  getKind(): string;
+  getSceneName(): string;
+  getExternalEventsName(): string;
+  getExtensionName(): string;
+  getEventsBasedBehaviorName(): string;
+  getEventsBasedObjectName(): string;
+  getVariantName(): string;
+  getFunctionName(): string;
+  getObjectName(): string;
+  getLayerName(): string;
+  getEffectName(): string;
+  getEventPath(): VectorInt;
+}
+
+export class VectorResourceUsage extends EmscriptenObject {
+  size(): number;
+  at(index: number): ResourceUsage;
+}
+
+export class ResourceUsagesFinder extends EmscriptenObject {
+  static findResourceUsages(project: Project, resourceName: string): VectorResourceUsage;
 }
 
 export class ResourcesInUseHelper extends ArbitraryResourceWorker {

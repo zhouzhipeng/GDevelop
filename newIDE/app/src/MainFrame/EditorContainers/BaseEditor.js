@@ -35,6 +35,10 @@ import type {
   WillDeleteExtensionItemChanges,
 } from '../../EditorFunctions/OutsideEditorChanges';
 
+export type OpenCustomObjectEditorOptions = {|
+  +selectedObjectName?: ?string,
+|};
+
 export type EditorContainerExtraProps = {|
   // Events function extension editor
   initiallyFocusedFunctionName?: ?string,
@@ -58,6 +62,7 @@ export type OpenLayoutOptions = {
   openSceneEditor: boolean,
   focusWhenOpened: 'scene-or-events-otherwise' | 'scene' | 'events' | 'none',
   +scenePanelToOpen?: ?SceneEditorPanelId,
+  +selectedObjectName?: ?string,
 };
 
 export type OpenLayoutHandler = (
@@ -138,7 +143,8 @@ export type RenderEditorContainerProps = {|
   onOpenCustomObjectEditor: (
     gdEventsFunctionsExtension,
     gdEventsBasedObject,
-    variantName: string
+    variantName: string,
+    options?: OpenCustomObjectEditorOptions
   ) => void,
   onOpenPrefabDetailEditor: (
     gdEventsFunctionsExtension,

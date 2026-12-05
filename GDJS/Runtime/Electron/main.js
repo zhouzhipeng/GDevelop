@@ -81,6 +81,7 @@ function createWindow() {
   mainWindow = new BrowserWindow({
     width: 800 /*GDJS_WINDOW_WIDTH*/,
     height: 600 /*GDJS_WINDOW_HEIGHT*/,
+    fullscreen: false /*GDJS_WINDOW_FULLSCREEN*/,
     useContentSize: true,
     title: 'GDJS_GAME_NAME',
     backgroundColor: '#000000',
@@ -143,5 +144,6 @@ app.on('ready', () => {
 
 // Quit when all windows are closed.
 app.on('window-all-closed', function () {
-  app.quit();
+  // The game sends its played duration when its window closes: quitting right away would cancel the request.
+  setTimeout(() => app.quit(), 1000);
 });

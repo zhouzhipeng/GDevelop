@@ -44,6 +44,7 @@ import EmptyMessage from '../../UI/EmptyMessage';
 import CompactInstanceBehaviorsEditorService from './CompactInstanceBehaviorsEditorService';
 import { exceptionallyGuardAgainstDeadObject } from '../../Utils/IsNullPtr';
 import { getAllVisibleBehaviorNames } from '../../Utils/Behavior';
+import { type PreviewDebuggerServer } from '../../ExportAndShare/PreviewLauncher.flow';
 
 const gd: libGDevelop = global.gd;
 
@@ -126,6 +127,7 @@ type Props = {|
   historyHandler?: HistoryHandler,
   tileMapTileSelection: ?TileMapTileSelection,
   onSelectTileMapTile: (?TileMapTileSelection) => void,
+  previewDebuggerServer: ?PreviewDebuggerServer,
 |};
 
 export const CompactInstancePropertiesEditor = ({
@@ -146,6 +148,7 @@ export const CompactInstancePropertiesEditor = ({
   projectScopedContainersAccessor,
   tileMapTileSelection,
   onSelectTileMapTile,
+  previewDebuggerServer,
 }: Props): null | React.Node => {
   const forceUpdate = useForceUpdate();
   const instance = instances[0];
@@ -416,6 +419,7 @@ export const CompactInstancePropertiesEditor = ({
                   onScrollY={onScrollY}
                   allowRectangleSelection
                   interactive
+                  previewDebuggerServer={previewDebuggerServer}
                 />
               </Column>
             </>

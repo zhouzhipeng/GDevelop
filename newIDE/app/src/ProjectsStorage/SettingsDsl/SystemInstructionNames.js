@@ -3,6 +3,24 @@
 // system action/condition; never derive names from project load order or prose.
 // Identity: kind|extension|objectType|behaviorType|nativeType.
 export const SYSTEM_INSTRUCTION_NAMES: { [string]: string } = {
+  'action|InterfaceElement||InterfaceElement::InterfaceElement|InterfaceElement::InterfaceElement::ReleaseFocus':
+    'releaseInterfaceFocus',
+  'action|InterfaceElement||InterfaceElement::InterfaceElement|InterfaceElement::InterfaceElement::SetBlockingPointer':
+    'setInterfacePointerBlocking',
+  'action|InterfaceElement||InterfaceElement::InterfaceElement|InterfaceElement::InterfaceElement::TakeFocus':
+    'takeInterfaceFocus',
+  'condition|BuiltinObject|||HasInputFocus': 'hasInputFocus',
+  'condition|BuiltinObject|||IsCoveredAt': 'isCoveredAt',
+  'condition|BuiltinObject|||IsCursorOnPointerBlockingObject':
+    'isCursorOnPointerBlockingObject',
+  'condition|InterfaceElement||InterfaceElement::InterfaceElement|InterfaceElement::InterfaceElement::HasJustGainedFocus':
+    'hasJustGainedInterfaceFocus',
+  'condition|InterfaceElement||InterfaceElement::InterfaceElement|InterfaceElement::InterfaceElement::HasJustLostFocus':
+    'hasJustLostInterfaceFocus',
+  'condition|InterfaceElement||InterfaceElement::InterfaceElement|InterfaceElement::InterfaceElement::IsBlockingPointer':
+    'interfaceBlocksPointer',
+  'condition|InterfaceElement||InterfaceElement::InterfaceElement|InterfaceElement::InterfaceElement::IsFocused':
+    'isInterfaceFocused',
   'action|BuiltinObject|||ActivateBehavior': 'activateBehavior',
   'action|AdMob|||AdMob::ClaimReward': 'claimReward',
   'action|AdMob|||AdMob::ClaimRewardedInterstitialReward':

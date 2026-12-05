@@ -736,6 +736,22 @@ namespace gdjs {
     // used to reach each of them.
     const stack: Array<any> = [],
       keys: Array<string> = [];
+    // Objects replaced by a copy by the replacer, to still find cycles to the original.
+    const originals = new WeakMap<object, object>();
+    const replace = function (holder: any, key: string, value: any): any {
+      if (replacer == null) return value;
+      const replacedValue = replacer.call(holder, key, value);
+      if (
+        replacedValue !== value &&
+        replacedValue &&
+        typeof replacedValue === 'object' &&
+        value &&
+        typeof value === 'object'
+      ) {
+        originals.set(replacedValue, value);
+      }
+      return replacedValue;
+    };
     if (cycleReplacer === undefined || cycleReplacer === null) {
       cycleReplacer = function (key, value) {
         if (stack[0] === value) {
@@ -752,10 +768,11 @@ namespace gdjs {
       if (stack.length === 0) {
         // First call: the root object itself.
         stack.push(value);
-        return replacer == null ? value : replacer.call(this, key, value);
+        return replace(this, key, value);
       }
 
-      const holderPosition = stack.indexOf(this);
+      const holder = originals.get(this) || this;
+      const holderPosition = stack.indexOf(holder);
       const isHolderAlreadyInStack = holderPosition !== -1;
       if (isHolderAlreadyInStack) {
         // Back to an object already seen: drop everything deeper than it.
@@ -763,7 +780,7 @@ namespace gdjs {
         keys.splice(holderPosition, Infinity, key);
       } else {
         // Entered a new nested object.
-        stack.push(this);
+        stack.push(holder);
         keys.push(key);
       }
 
@@ -775,13 +792,34 @@ namespace gdjs {
       const isCircularReference = stack.indexOf(value) !== -1;
       if (isCircularReference) {
         value = (cycleReplacer as DebuggerClientCycleReplacer).call(
-          this,
+          holder,
           key,
           value
         );
       }
-      return replacer == null ? value : replacer.call(this, key, value);
+      return replace(holder, key, value);
     };
+  };
+
+  const isThreeObject = (value: any): boolean =>
+    !!value &&
+    !!(
+      value.isObject3D ||
+      value.isBufferGeometry ||
+      value.isMaterial ||
+      value.isTexture
+    );
+
+  // Done on the holder: `JSON.stringify` calls `toJSON` (exporting all buffers and textures) before the replacer.
+  const withoutThreeObjects = (value: any): any => {
+    if (!value || typeof value !== 'object') return value;
+    let copy: any = null;
+    for (const key of Object.keys(value)) {
+      if (!isThreeObject(value[key])) continue;
+      if (!copy) copy = Array.isArray(value) ? value.slice() : { ...value };
+      copy[key] = '[Three.js object removed from the debugger]';
+    }
+    return copy || value;
   };
 
   /**
@@ -895,6 +933,11 @@ namespace gdjs {
     _inGameEditorExtensionErrors = new Map<
       string,
       { count: integer; lastSentTime: number }
+    >();
+
+    private extensionMessageListeners = new Map<
+      string,
+      gdjs.AbstractDebuggerClient.ExtensionMessageListener
     >();
 
     constructor(runtimeGame: RuntimeGame) {
@@ -1460,6 +1503,28 @@ namespace gdjs {
               this.sendRaycastResult(data.messageId, data.payload)
             );
           }
+        } else if (data.command === 'sendExtensionMessage') {
+          if (inGameEditor) {
+            let extensionMessageListener = this.extensionMessageListeners.get(
+              data.extension
+            );
+            if (!extensionMessageListener) {
+              extensionMessageListener =
+                gdjs.AbstractDebuggerClient.createExtensionMessageListener(
+                  data.extension,
+                  inGameEditor
+                );
+              if (extensionMessageListener) {
+                this.extensionMessageListeners.set(
+                  data.extension,
+                  extensionMessageListener
+                );
+              }
+            }
+            if (extensionMessageListener) {
+              extensionMessageListener.handleCommand(data.payload);
+            }
+          }
         } else if (data.command === 'gameplayTest.run') {
           if (gdjs.gameplayTests) {
             gdjs.gameplayTests
@@ -1503,6 +1568,16 @@ namespace gdjs {
       } catch (error) {
         this.onUncaughtException(error as Error);
       }
+    }
+
+    registerExtensionMessageListener(
+      extensionName: string,
+      extensionMessageListener: gdjs.AbstractDebuggerClient.ExtensionMessageListener
+    ) {
+      this.extensionMessageListeners.set(
+        extensionName,
+        extensionMessageListener
+      );
     }
 
     /**
@@ -1847,6 +1922,12 @@ namespace gdjs {
         // Pathfinding
         'owner',
         // Avoid circular reference from behavior to parent runtimeObject
+        // Physics: each behavior would repeat the shared data and the behaviors in contact (and their own contacts)
+        '_sharedData',
+        '_currentContacts',
+        '_previousContacts',
+        '_contactsStartedThisFrame',
+        '_contactsEndedThisFrame',
         // Exclude rendering related objects:
         '_renderer',
         '_gameRenderer',
@@ -1866,7 +1947,11 @@ namespace gdjs {
           ) {
             return '[Removed from the debugger]';
           }
-          return value;
+          // Typed arrays (heightmaps, geometry buffers...) can have millions of entries.
+          if (ArrayBuffer.isView(value)) {
+            return '[' + value.constructor.name + ' removed from the debugger]';
+          }
+          return withoutThreeObjects(value);
         },
         /* Limit maximum depth to prevent any crashes */
         22
@@ -3318,5 +3403,70 @@ namespace gdjs {
         location.reload();
       }
     }
+
+    sendExtensionMessage(
+      editorExtensionName: string,
+      extensionMessage: gdjs.AbstractDebuggerClient.ExtensionMessage
+    ): void {
+      const inGameEditor = this._runtimegame.getInGameEditor();
+      if (!inGameEditor) {
+        return;
+      }
+      this._sendMessage(
+        circularSafeStringify({
+          command: 'handleExtensionMessage',
+          editorId: inGameEditor.getEditorId(),
+          extension: editorExtensionName,
+          payload: extensionMessage,
+        })
+      );
+    }
+  }
+
+  export namespace AbstractDebuggerClient {
+    /** @internal */
+    export interface ExtensionMessage {
+      command: string;
+      payload: any;
+    }
+
+    /** @internal */
+    export class ExtensionMessageListener {
+      inGameEditor: gdjs.InGameEditor;
+
+      constructor(inGameEditor: gdjs.InGameEditor) {
+        this.inGameEditor = inGameEditor;
+      }
+      handleCommand(data: ExtensionMessage): void {}
+    }
+
+    /** @internal */
+    export const extensionMessageListenerClasses = new Map<
+      string,
+      typeof ExtensionMessageListener
+    >();
+
+    /** @internal */
+    export const createExtensionMessageListener = (
+      editorExtensionName: string,
+      inGameEditor: gdjs.InGameEditor
+    ): ExtensionMessageListener | undefined => {
+      const listenerClass =
+        gdjs.AbstractDebuggerClient.extensionMessageListenerClasses.get(
+          editorExtensionName
+        );
+      return listenerClass ? new listenerClass(inGameEditor) : undefined;
+    };
+
+    /** @internal */
+    export const registerExtensionMessageListener = (
+      editorExtensionName: string,
+      Ctor: typeof ExtensionMessageListener
+    ): void => {
+      gdjs.AbstractDebuggerClient.extensionMessageListenerClasses.set(
+        editorExtensionName,
+        Ctor
+      );
+    };
   }
 }

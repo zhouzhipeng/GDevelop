@@ -8,6 +8,7 @@ import {
   parseLocalFilePathOrExtensionFromMetadata,
   prepareNewResourceForRegistration,
   removeAllUnusedResources,
+  getFilenameFromResourceNameAndExtension,
   renameResourcesInProject,
   updateResourceJsonMetadata,
   getResourceCustomProperties,
@@ -625,6 +626,23 @@ describe('ResourceUtils', () => {
         localFilePath: 'test',
       });
       expect(getResourceCustomProperties(r)).toEqual({ 'no-atlas': true });
+    });
+  });
+
+  describe('getFilenameFromResourceNameAndExtension', () => {
+    it('adds the extension only if the name does not end with it', () => {
+      expect(getFilenameFromResourceNameAndExtension('Table', '.png')).toBe(
+        'Table.png'
+      );
+      expect(getFilenameFromResourceNameAndExtension('Table.png', '.png')).toBe(
+        'Table.png'
+      );
+      expect(getFilenameFromResourceNameAndExtension('Table.PNG', '.png')).toBe(
+        'Table.PNG'
+      );
+      expect(getFilenameFromResourceNameAndExtension('Table', null)).toBe(
+        'Table'
+      );
     });
   });
 });

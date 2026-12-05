@@ -544,7 +544,34 @@ column2 = "ssfssdfsf"
     );
   });
 
-  test('uses physical sources instead of every legacy logical folder tree', () => {
+  test('round-trips extension folders and the upstream project properties', () => {
+    const project = JSON.parse(JSON.stringify(projectFixture));
+    project.properties.startDesktopAppInFullscreen = true;
+    project.properties.areMetricsEnabled = false;
+    project.eventsFunctionsExtensionsFolderStructure = {
+      folderName: '__ROOT',
+      children: [
+        {
+          folderName: 'Game logic',
+          children: [{ itemName: 'Combat' }],
+        },
+        { folderName: 'Empty folder' },
+      ],
+    };
+
+    const files = decomposeLegacyProjectToFiles(project);
+    const result = composeLegacyProjectFromFiles(files);
+    expect(result.properties).toMatchObject({
+      startDesktopAppInFullscreen: true,
+      areMetricsEnabled: false,
+    });
+    expect(result.eventsFunctionsExtensionsFolderStructure).toEqual(
+      project.eventsFunctionsExtensionsFolderStructure
+    );
+    expect(files['game://extensions/Combat/extension.gdl']).toBeDefined();
+  });
+
+  test('uses physical sources instead of the legacy layout and object folder trees', () => {
     const project = JSON.parse(JSON.stringify(projectFixture));
     const folder = {
       folderName: '__ROOT',

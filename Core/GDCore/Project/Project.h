@@ -344,6 +344,22 @@ class GD_CORE_API Project {
   }
 
   /**
+   * \brief Returns true if the desktop app (Windows, macOS, Linux) should
+   * open in fullscreen.
+   */
+  bool GetStartDesktopAppInFullscreen() const {
+    return startDesktopAppInFullscreen;
+  }
+
+  /**
+   * \brief Set if the desktop app (Windows, macOS, Linux) should open in
+   * fullscreen.
+   */
+  void SetStartDesktopAppInFullscreen(bool enable) {
+    startDesktopAppInFullscreen = enable;
+  }
+
+  /**
    * Change the default maximum number of frames allowed to be rendered per
    * seconds
    */
@@ -440,6 +456,17 @@ class GD_CORE_API Project {
   void SetUseDeprecatedZeroAsDefaultZOrder(bool enable) {
     useDeprecatedZeroAsDefaultZOrder = enable;
   }
+
+  /**
+   * \brief Return if the game sends anonymous metrics when it starts
+   * (events can still enable or disable them while the game is running).
+   */
+  bool AreMetricsEnabled() const { return areMetricsEnabled; }
+
+  /**
+   * \brief Set if the game sends anonymous metrics when it starts.
+   */
+  void SetMetricsEnabled(bool enable) { areMetricsEnabled = enable; }
 
   /**
    * \brief Check if the project should use "0" as the default value for
@@ -1033,6 +1060,43 @@ class GD_CORE_API Project {
   void ClearEventsFunctionsExtensions();
 
   /**
+   * \brief Return the root folder used to organize the events functions
+   * extensions in folders.
+   */
+  gd::ExtensionFolderOrExtension& GetEventsFunctionsExtensionsRootFolder() {
+    return *eventsFunctionsExtensionsRootFolder;
+  }
+
+  /**
+   * \brief Return the root folder used to organize the events functions
+   * extensions in folders.
+   */
+  const gd::ExtensionFolderOrExtension& GetEventsFunctionsExtensionsRootFolder()
+      const {
+    return *eventsFunctionsExtensionsRootFolder;
+  }
+
+  /**
+   * \brief Add, at the root of the extensions folder structure, the default
+   * folders ("GDevelop Store" for the extensions coming from the extension store,
+   * "Custom" for the others) if they don't exist, then move into them the
+   * extensions that are at the root.
+   *
+   * \note This is done when loading a project saved without extensions
+   * folders, and when creating a new project. Users are then free to rename,
+   * delete or add folders.
+   */
+  void AddDefaultEventsFunctionsExtensionsFolders();
+
+  /**
+   * \brief Move the extension with the given name into its default folder
+   * ("GDevelop Store" or "Custom", according to its origin), only if it's at the
+   * root of the extensions folder structure and if this default folder still
+   * exists at the root.
+   */
+  void MoveEventsFunctionsExtensionToDefaultFolder(const gd::String& name);
+
+  /**
    * \brief  Check if events based object with a given type exists.
    */
   bool HasEventsBasedObject(const gd::String& type) const;
@@ -1251,10 +1315,14 @@ class GD_CORE_API Project {
   gd::String
       sizeOnStartupMode;  ///< How to adapt the game size to the screen. Can be
                           ///< "adaptWidth", "adaptHeight" or empty
+  bool startDesktopAppInFullscreen =
+      false;  ///< If true, the desktop app opens in fullscreen.
   gd::String antialiasingMode;
   bool isAntialisingEnabledOnMobile = false;
   gd::String projectUuid;  ///< UUID useful to identify the game in online
                            ///< services or database that would require it.
+  bool areMetricsEnabled = true;  ///< If false, the game sends no metrics
+                                  ///< until an event enables them.
   bool useDeprecatedZeroAsDefaultZOrder =
       false;  ///< If true, objects created from
               ///< events will have 0 as Z order,
@@ -1279,6 +1347,9 @@ class GD_CORE_API Project {
                                   ///< external layouts.
   std::vector<std::unique_ptr<gd::EventsFunctionsExtension> >
       eventsFunctionsExtensions;
+  std::unique_ptr<gd::ExtensionFolderOrExtension>
+      eventsFunctionsExtensionsRootFolder;  ///< Folder structure used to
+                                            ///< organize the extensions.
   gd::ResourcesContainer
       resourcesContainer;  ///< Contains all resources used by the project
   std::vector<gd::Platform*>

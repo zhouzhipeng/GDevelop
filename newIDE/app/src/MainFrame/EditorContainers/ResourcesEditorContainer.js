@@ -63,7 +63,7 @@ export class ResourcesEditorContainer extends React.Component<RenderEditorContai
     eventsBasedObject: gdEventsBasedObject,
     options?: {| editedObject?: ?gdObject, hasResourceChanged?: boolean |}
   ) {
-    // No thing to be done.
+    if (this.editor) this.editor.refreshResourcesList();
   }
 
   onSceneObjectEdited(
@@ -71,15 +71,15 @@ export class ResourcesEditorContainer extends React.Component<RenderEditorContai
     objectWithContext: ObjectWithContext,
     hasResourceChanged?: boolean
   ) {
-    // No thing to be done.
+    if (this.editor) this.editor.refreshResourcesList();
   }
 
   onSceneObjectsDeleted(scene: gdLayout) {
-    // No thing to be done.
+    if (this.editor) this.editor.refreshResourcesList();
   }
 
   onSceneEventsModifiedOutsideEditor(changes: SceneEventsOutsideEditorChanges) {
-    // No thing to be done.
+    if (this.editor) this.editor.refreshResourcesList();
   }
 
   selectAllInsideEditor() {
@@ -97,7 +97,7 @@ export class ResourcesEditorContainer extends React.Component<RenderEditorContai
   }
 
   onObjectsModifiedOutsideEditor(changes: ObjectsOutsideEditorChanges) {
-    // No thing to be done.
+    if (this.editor) this.editor.refreshResourcesList();
   }
 
   onWillDeleteObject(changes: WillDeleteObjectChanges) {
@@ -105,7 +105,7 @@ export class ResourcesEditorContainer extends React.Component<RenderEditorContai
   }
 
   onExtensionsModifiedOutsideEditor(changes: ExtensionsOutsideEditorChanges) {
-    // No thing to be done.
+    if (this.editor) this.editor.refreshResourcesList();
   }
 
   onObjectGroupsModifiedOutsideEditor(
@@ -138,6 +138,14 @@ export class ResourcesEditorContainer extends React.Component<RenderEditorContai
         project={project}
         storageProvider={this.props.storageProvider}
         onSave={this.props.onSave}
+        onOpenLayout={this.props.onOpenLayout}
+        onOpenCustomObjectEditor={this.props.onOpenCustomObjectEditor}
+        onNavigateToEventFromGlobalSearch={
+          this.props.onNavigateToEventFromGlobalSearch
+        }
+        onOpenEventsFunctionsExtension={
+          this.props.onOpenEventsFunctionsExtension
+        }
       />
     );
   }

@@ -385,6 +385,7 @@ export const SETTINGS_FILE_SCHEMAS = Object.freeze({
           settingsField('pixelsRounding', 'boolean'),
           settingsField('adaptGameResolutionAtRuntime', 'boolean'),
           settingsField('sizeOnStartupMode', 'string'),
+          settingsField('startDesktopAppInFullscreen', 'boolean'),
           settingsField('antialiasingMode', 'string'),
           settingsField('antialisingEnabledOnMobile', 'boolean'),
           settingsField('projectUuid', 'UUID string'),
@@ -393,6 +394,7 @@ export const SETTINGS_FILE_SCHEMAS = Object.freeze({
           settingsField('templateSlug', 'string'),
           settingsField('orientation', 'string'),
           settingsField('areEffectsHiddenInEditor', 'boolean'),
+          settingsField('areMetricsEnabled', 'boolean'),
           settingsField('authorIds', 'string array'),
           settingsField('authorUsernames', 'string array'),
           settingsField('categories', 'string array'),
@@ -468,6 +470,15 @@ export const SETTINGS_FILE_SCHEMAS = Object.freeze({
       variableNode('variables'),
       objectGroupsNode(),
       objectGroupRequiredBehaviorsNode(),
+      {
+        serializedKey: 'extensionFolderEntry',
+        repeated: true,
+        fields: [
+          settingsField('depth', 'non-negative integer', { required: true }),
+          settingsField('folderName', 'string'),
+          settingsField('itemName', 'string'),
+        ],
+      },
     ],
     additionalFields:
       'reject unknown current Project serializer fields except split/forbidden ownership fields',

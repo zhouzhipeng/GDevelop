@@ -22,6 +22,7 @@ import { type TileMapTileSelection } from '../InstancesEditor/TileSetVisualizer'
 import { type EditorViewPosition2D } from '../InstancesEditor';
 import { type CustomObjectDragItem } from '../ProjectManager/ProjectManagerItemDragAndDrop';
 import { type ObjectGroupEditorTab } from '../ObjectGroupEditor/EditedObjectGroupEditorDialog';
+import { type PreviewDebuggerServer } from '../ExportAndShare/PreviewLauncher.flow';
 
 export type LastSelectionType = 'instance' | 'object' | 'layer' | 'objectGroup';
 
@@ -207,6 +208,7 @@ export type SceneEditorsDisplayProps = {|
     eventsBasedObject: gdEventsBasedObject,
     options?: {| editedObject?: ?gdObject, hasResourceChanged?: boolean |}
   ) => void,
+  previewDebuggerServer: ?PreviewDebuggerServer,
 |};
 
 export type SceneEditorsDisplayInterface = {|
@@ -214,6 +216,9 @@ export type SceneEditorsDisplayInterface = {|
   forceUpdateInstancesList: () => void,
   forceUpdatePropertiesEditor: () => void,
   forceUpdateObjectsList: () => void,
+  scrollObjectsListToObjectFolderOrObject: (
+    objectFolderOrObjectWithContext: ObjectFolderOrObjectWithContext
+  ) => void,
   forceUpdateObjectGroupsList: () => void,
   scrollObjectGroupsListToObjectGroup: (objectGroup: gdObjectGroup) => void,
   forceUpdateLayersList: () => void,

@@ -441,6 +441,9 @@ export type ObjectsListInterface = {|
     instanceSceneCoordinates?: ?[number, number],
   |}) => void,
   closeNewObjectDialog: () => void,
+  scrollToObjectFolderOrObject: (
+    objectFolderOrObjectWithContext: ObjectFolderOrObjectWithContext
+  ) => void,
 |};
 
 type Props = {|
@@ -608,6 +611,12 @@ const ObjectsList = React.forwardRef<Props, ObjectsListInterface>(
       instanceSceneCoordinates: ?[number, number],
     } | null>(null);
 
+    const scrollToItem = React.useCallback((itemId: string) => {
+      if (treeViewRef.current) {
+        treeViewRef.current.scrollToItemFromId(itemId);
+      }
+    }, []);
+
     React.useImperativeHandle(ref, () => ({
       forceUpdateList: () => {
         forceUpdate();
@@ -623,6 +632,33 @@ const ObjectsList = React.forwardRef<Props, ObjectsListInterface>(
       },
       closeNewObjectDialog: () => {
         setNewObjectDialogOpen(null);
+      },
+      scrollToObjectFolderOrObject: (
+        objectFolderOrObjectWithContext: ObjectFolderOrObjectWithContext
+      ) => {
+        setSearchText('');
+        const {
+          objectFolderOrObject,
+          global,
+        } = objectFolderOrObjectWithContext;
+        const rootFolderId = global
+          ? globalObjectsRootFolderId
+          : sceneObjectsRootFolderId;
+        const ancestorFolderIds = getFoldersAscendanceWithoutRootFolder(
+          objectFolderOrObject
+        ).map(folder => getObjectFolderTreeViewItemId(folder));
+        if (treeViewRef.current) {
+          treeViewRef.current.openItems([rootFolderId, ...ancestorFolderIds]);
+        }
+
+        const itemId = getTreeViewItemIdFromObjectFolderOrObject(
+          objectFolderOrObject
+        );
+        scrollToItem(itemId);
+        // Wait a few ms for any newly opened folders or cleared search filter to render.
+        setTimeout(() => {
+          scrollToItem(itemId);
+        }, 100);
       },
     }));
 
@@ -640,12 +676,6 @@ const ObjectsList = React.forwardRef<Props, ObjectsListInterface>(
         shortcutCallbacks: {},
       })
     );
-
-    const scrollToItem = React.useCallback((itemId: string) => {
-      if (treeViewRef.current) {
-        treeViewRef.current.scrollToItemFromId(itemId);
-      }
-    }, []);
 
     const addObject = React.useCallback(
       (objectType: string) => {

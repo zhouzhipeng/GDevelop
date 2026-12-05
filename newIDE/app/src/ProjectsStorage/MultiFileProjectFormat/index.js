@@ -39,6 +39,7 @@ const PROJECT_SPLIT_FIELDS = new Set([
   'externalEvents',
   'externalLayouts',
   'eventsFunctionsExtensions',
+  'eventsFunctionsExtensionsFolderStructure',
   'tests',
 ]);
 
@@ -1926,6 +1927,37 @@ const decomposeGameplayTests = (project, files) => {
   });
 };
 
+const flattenExtensionFolders = (root, depth = 0) =>
+  ((root && root.children) || []).flatMap(child =>
+    child.folderName === undefined
+      ? [{ depth, itemName: child.itemName }]
+      : [
+          { depth, folderName: child.folderName },
+          ...flattenExtensionFolders(child, depth + 1),
+        ]
+  );
+
+const restoreExtensionFolders = entries => {
+  const root = { folderName: '__ROOT' };
+  const parents = [root];
+  entries.forEach(({ depth, folderName, itemName }) => {
+    const parent = parents[depth];
+    if (!parent || (folderName === undefined) === (itemName === undefined)) {
+      fail(
+        'MULTIFILE_INVALID_SCHEMA',
+        'Each extension folder entry must name a folder or an extension and have a valid depth.',
+        MULTI_FILE_ENTRY_URI
+      );
+    }
+    const child = folderName === undefined ? { itemName } : { folderName };
+    if (!parent.children) parent.children = [];
+    parent.children.push(child);
+    parents.length = depth + 1;
+    if (folderName !== undefined) parents.push(child);
+  });
+  return root;
+};
+
 export const decomposeLegacyProjectToFiles = (legacyProject, options = {}) => {
   registerLocalSettingsDefinitions(legacyProject.eventsFunctionsExtensions);
   const project = clone(asObject(legacyProject, 'Project'));
@@ -2323,6 +2355,12 @@ export const decomposeLegacyProjectToFiles = (legacyProject, options = {}) => {
 
     ...projectPayload,
   };
+  const extensionFolderEntries = flattenExtensionFolders(
+    project.eventsFunctionsExtensionsFolderStructure
+  );
+  if (extensionFolderEntries.length) {
+    projectNamespace.extensionFolderEntry = extensionFolderEntries;
+  }
   putSettingsFile(files, MULTI_FILE_ENTRY_URI, {
     gdevelop: {
       combinedSettingsFormatVersion: MULTI_FILE_FORMAT_VERSION,
@@ -4215,8 +4253,19 @@ export const composeLegacyProjectFromFiles = (filesInput, options = {}) => {
 
   const project = omitFields(
     removeFormatFields(projectNamespace),
-    new Set(['sceneFiles', 'extensionFiles', 'externalSettings', 'migration'])
+    new Set([
+      'sceneFiles',
+      'extensionFiles',
+      'externalSettings',
+      'migration',
+      'extensionFolderEntry',
+    ])
   );
+  if (projectNamespace.extensionFolderEntry) {
+    project.eventsFunctionsExtensionsFolderStructure = restoreExtensionFolders(
+      projectNamespace.extensionFolderEntry
+    );
+  }
   if (project.objects !== undefined) {
     fail(
       'MULTIFILE_OWNERSHIP_CONFLICT',

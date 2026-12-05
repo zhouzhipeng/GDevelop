@@ -33,6 +33,7 @@ import { serializeConstantsToToml } from '../MultiFileProjectFormat';
 import {
   isBlobURL,
   parseLocalFilePathOrExtensionFromMetadata,
+  getFilenameFromResourceNameAndExtension,
 } from '../../ResourcesList/ResourceUtils';
 import { sanitizeFilename } from '../../Utils/Filename';
 const gd: libGDevelop = global.gd;
@@ -111,7 +112,10 @@ export const downloadResourcesAsBlobs = async ({
                 resource,
                 url: resourceFile,
                 filename: sanitizeFilename(
-                  resource.getName() + (extension || '')
+                  getFilenameFromResourceNameAndExtension(
+                    resource.getName(),
+                    extension
+                  )
                 ),
               };
             } else {

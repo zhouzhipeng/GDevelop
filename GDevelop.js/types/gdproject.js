@@ -34,6 +34,8 @@ declare class gdProject {
   getGameResolutionHeight(): number;
   getAdaptGameResolutionAtRuntime(): boolean;
   setAdaptGameResolutionAtRuntime(adaptGameResolutionAtRuntime: boolean): void;
+  getStartDesktopAppInFullscreen(): boolean;
+  setStartDesktopAppInFullscreen(enable: boolean): void;
   setScaleMode(scaleMode: string): void;
   getScaleMode(): string;
   setPixelsRounding(pixelsRounding: boolean): void;
@@ -50,6 +52,8 @@ declare class gdProject {
   setMinimumFPS(fps: number): void;
   setFolderProject(enable: boolean): void;
   isFolderProject(): boolean;
+  setMetricsEnabled(enable: boolean): void;
+  areMetricsEnabled(): boolean;
   setUseDeprecatedZeroAsDefaultZOrder(enable: boolean): void;
   getUseDeprecatedZeroAsDefaultZOrder(): boolean;
   setUseDeprecatedZeroAsDefaultStringVariable(enable: boolean): void;
@@ -131,6 +135,9 @@ declare class gdProject {
   getLayoutsRootFolder(): gdLayoutFolderOrLayout;
   getExternalLayoutsRootFolder(): gdExternalLayoutFolderOrExternalLayout;
   getExternalEventsRootFolder(): gdExternalEventsFolderOrExternalEvents;
+  getEventsFunctionsExtensionsRootFolder(): gdExtensionFolderOrExtension;
+  addDefaultEventsFunctionsExtensionsFolders(): void;
+  moveEventsFunctionsExtensionToDefaultFolder(name: string): void;
   delete(): void;
   ptr: number;
 };

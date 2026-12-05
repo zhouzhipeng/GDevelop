@@ -99,6 +99,7 @@ declare class libGDevelop {
   ExternalLayoutFolderOrExternalLayout: Class<gdExternalLayoutFolderOrExternalLayout>;
   ExternalEventsFolderOrExternalEvents: Class<gdExternalEventsFolderOrExternalEvents>;
   TestFolderOrTest: Class<gdTestFolderOrTest>;
+  ExtensionFolderOrExtension: Class<gdExtensionFolderOrExtension>;
   ObjectsContainersList_VariableExistence: Class<ObjectsContainersList_VariableExistence>;
   ObjectsContainersList: Class<gdObjectsContainersList>;
   ProjectScopedContainers: Class<gdProjectScopedContainers>;
@@ -289,6 +290,9 @@ declare class libGDevelop {
   ResourcesRenamer: Class<gdResourcesRenamer>;
   ProjectResourcesCopier: Class<gdProjectResourcesCopier>;
   ObjectsUsingResourceCollector: Class<gdObjectsUsingResourceCollector>;
+  ResourceUsage: Class<gdResourceUsage>;
+  VectorResourceUsage: Class<gdVectorResourceUsage>;
+  ResourceUsagesFinder: Class<gdResourceUsagesFinder>;
   ResourcesInUseHelper: Class<gdResourcesInUseHelper>;
   EditorSettings: Class<gdEditorSettings>;
   Point: Class<gdPoint>;

@@ -39,6 +39,7 @@ import {
   type WillDeleteExtensionItemChanges,
 } from '../EditorFunctions/OutsideEditorChanges';
 import { type NavigateToEventFromGlobalSearchParams } from '../Utils/Search';
+import { type OpenCustomObjectEditorOptions } from './EditorContainers/BaseEditor';
 import { type ResourceManagementProps } from '../ResourcesList/ResourceSource';
 import { type HotReloadPreviewButtonProps } from '../HotReload/HotReloadPreviewButton';
 import { type GamesList } from '../GameDashboard/UseGamesList';
@@ -200,7 +201,8 @@ export type EditorTabsPaneCommonProps = {|
   onOpenCustomObjectEditor: (
     eventsFunctionsExtension: gdEventsFunctionsExtension,
     eventsBasedObject: gdEventsBasedObject,
-    variantName: string
+    variantName: string,
+    options?: OpenCustomObjectEditorOptions
   ) => void,
   onOpenPrefabDetailEditor: (
     eventsFunctionsExtension: gdEventsFunctionsExtension,

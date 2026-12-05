@@ -115,7 +115,10 @@ import {
 import { renderDebuggerEditorContainer } from './EditorContainers/DebuggerEditorContainer';
 import { renderEventsEditorContainer } from './EditorContainers/EventsEditorContainer';
 import { renderExternalEventsEditorContainer } from './EditorContainers/ExternalEventsEditorContainer';
-import { renderSceneEditorContainer } from './EditorContainers/SceneEditorContainer';
+import {
+  SceneEditorContainer,
+  renderSceneEditorContainer,
+} from './EditorContainers/SceneEditorContainer';
 import { renderExternalLayoutEditorContainer } from './EditorContainers/ExternalLayoutEditorContainer';
 import { renderEventsFunctionsExtensionEditorContainer } from './EditorContainers/EventsFunctionsExtensionEditorContainer';
 import {
@@ -125,7 +128,10 @@ import {
 import { renderPrefabDetailEditorContainer } from './EditorContainers/PrefabDetailEditorContainer';
 import PrefabDetailEditor from '../PrefabDetailEditor';
 import EventsFunctionsExtensionEditor from '../EventsFunctionsExtensionEditor';
-import { renderCustomObjectEditorContainer } from './EditorContainers/CustomObjectEditorContainer';
+import {
+  CustomObjectEditorContainer,
+  renderCustomObjectEditorContainer,
+} from './EditorContainers/CustomObjectEditorContainer';
 import { renderGameplayTestEditorContainer } from './EditorContainers/GameplayTestEditorContainer';
 
 import { GameplayTestFrame } from '../GameplayTests/GameplayTestFrame';
@@ -3288,51 +3294,81 @@ const MainFrame = (props: Props): React.MixedElement => {
     [state]
   );
 
-  const deleteEventsFunctionsExtension = async (
-    eventsFunctionsExtension: gdEventsFunctionsExtension
-  ) => {
+  /** Resolves to true once removed, false if the user did not confirm. */
+  const deleteEventsFunctionsExtensions = async (
+    eventsFunctionsExtensions: Array<gdEventsFunctionsExtension>,
+    { folderName }: ItemsRemovalOptions = {}
+  ): Promise<boolean> => {
     const { currentProject } = state;
     const { i18n } = props;
-    if (!currentProject) return;
+    if (!currentProject || eventsFunctionsExtensions.length === 0) return false;
 
-    const dependentExtensionNames = gd.UsedExtensionsFinder.findExtensionsDependentOn(
-      currentProject,
-      eventsFunctionsExtension
-    ).toJSArray();
+    const extensionNames = eventsFunctionsExtensions.map(
+      eventsFunctionsExtension => eventsFunctionsExtension.getName()
+    );
+    // The extensions removed together don't need to warn about each other.
+    const dependentExtensionNames = [
+      ...new Set(
+        eventsFunctionsExtensions.flatMap(eventsFunctionsExtension =>
+          gd.UsedExtensionsFinder.findExtensionsDependentOn(
+            currentProject,
+            eventsFunctionsExtension
+          ).toJSArray()
+        )
+      ),
+    ].filter(extensionName => !extensionNames.includes(extensionName));
+    const dependentExtensionsWarning =
+      dependentExtensionNames.length > 0
+        ? i18n._(
+            `This extension is used by the following extensions:${'\n\n' +
+              dependentExtensionNames
+                .map(
+                  extensionName =>
+                    `- ${(currentProject.hasEventsFunctionsExtensionNamed(
+                      extensionName
+                    )
+                      ? currentProject
+                          .getEventsFunctionsExtension(extensionName)
+                          .getFullName()
+                      : extensionName) || extensionName}\n`
+                )
+                .join('') +
+              '\n'}`
+          )
+        : '';
 
-    const deleteAnswer = await showDeleteConfirmation({
-      title: t`Remove the extension`,
-      message: t`${
-        dependentExtensionNames.length > 0
-          ? i18n._(
-              `This extension is used by the following extensions:${'\n\n' +
-                dependentExtensionNames
-                  .map(
-                    extensionName =>
-                      `- ${(currentProject.hasEventsFunctionsExtensionNamed(
-                        extensionName
-                      )
-                        ? currentProject
-                            .getEventsFunctionsExtension(extensionName)
-                            .getFullName()
-                        : extensionName) || extensionName}\n`
-                  )
-                  .join('') +
-                '\n'}`
-            )
-          : ''
-      }Are you sure you want to remove this extension? This can't be undone.`,
+    const deleteAnswer = await confirmItemsRemoval({
+      count: extensionNames.length,
+      folderName,
+      single: {
+        title: t`Remove the extension`,
+        message: t`${dependentExtensionsWarning}Are you sure you want to remove this extension? This can't be undone.`,
+      },
+      several: {
+        title: t`Remove extensions`,
+        message: t`${dependentExtensionsWarning}Are you sure you want to remove these ${
+          extensionNames.length
+        } extensions? This can't be undone.`,
+      },
+      folder: {
+        title: t`Remove folder and extensions`,
+        message: t`${dependentExtensionsWarning}Are you sure you want to remove this folder and all its content (extensions ${extensionNames.join(
+          ', '
+        )})? This can't be undone.`,
+      },
     });
-    if (!deleteAnswer) return;
+    if (!deleteAnswer) return false;
 
-    const extensionName = eventsFunctionsExtension.getName();
-    const hasCustomObject =
-      eventsFunctionsExtension.getEventsBasedObjects().size() > 0;
-    setState(state => ({
+    const hasCustomObject = eventsFunctionsExtensions.some(
+      eventsFunctionsExtension =>
+        eventsFunctionsExtension.getEventsBasedObjects().size() > 0
+    );
+    return setState(state => ({
       ...state,
-      editorTabs: closeEventsFunctionsExtensionTabs(
-        state.editorTabs,
-        extensionName
+      editorTabs: extensionNames.reduce(
+        (editorTabs, extensionName) =>
+          closeEventsFunctionsExtensionTabs(editorTabs, extensionName),
+        state.editorTabs
       ),
     })).then(async state => {
       // Ensure no other previous call to this method is happening on an
@@ -3341,13 +3377,15 @@ const MainFrame = (props: Props): React.MixedElement => {
         currentProject
       );
 
-      // Unload the Platform extension that was generated from the events
-      // functions extension.
-      eventsFunctionsExtensionsState.unloadProjectEventsFunctionsExtension(
-        currentProject,
-        extensionName
-      );
-      currentProject.removeEventsFunctionsExtension(extensionName);
+      extensionNames.forEach(extensionName => {
+        // Unload the Platform extension that was generated from the events
+        // functions extension.
+        eventsFunctionsExtensionsState.unloadProjectEventsFunctionsExtension(
+          currentProject,
+          extensionName
+        );
+        currentProject.removeEventsFunctionsExtension(extensionName);
+      });
 
       // Reload extensions to make sure any extension that would have been relying
       // on the unloaded extension is updated.
@@ -3373,6 +3411,7 @@ const MainFrame = (props: Props): React.MixedElement => {
         });
       }
       _onProjectItemModified();
+      return true;
     });
   };
 
@@ -4876,6 +4915,7 @@ const MainFrame = (props: Props): React.MixedElement => {
           | 'events'
           | 'none',
         scenePanelToOpen?: ?SceneEditorPanelId,
+        +selectedObjectName?: ?string,
       |} = {
         openEventsEditor: true,
         openSceneEditor: true,
@@ -4883,6 +4923,7 @@ const MainFrame = (props: Props): React.MixedElement => {
       },
       editorTabs?: EditorTabsState
     ): void => {
+      const selectedObjectName = options.selectedObjectName;
       setState(state => ({
         ...state,
         editorTabs: getEditorsTabStateWithScene(
@@ -4895,7 +4936,19 @@ const MainFrame = (props: Props): React.MixedElement => {
             scenePanelToOpen: options.scenePanelToOpen,
           }
         ),
-      }));
+      })).then(newState => {
+        if (!selectedObjectName) return;
+        const openedTab = getEditorTabOpenedWithKey(
+          newState.editorTabs,
+          `layout ${name}`
+        );
+        if (
+          openedTab &&
+          openedTab.editorTab.editorRef instanceof SceneEditorContainer
+        ) {
+          openedTab.editorTab.editorRef.selectObjectByName(selectedObjectName);
+        }
+      });
     },
     [setState, getEditorsTabStateWithScene]
   );
@@ -5631,7 +5684,8 @@ const MainFrame = (props: Props): React.MixedElement => {
     (
       eventsFunctionsExtension: gdEventsFunctionsExtension,
       eventsBasedObject: gdEventsBasedObject,
-      variantName: string
+      variantName: string,
+      options?: {| +selectedObjectName?: ?string |}
     ) => {
       const { currentProject } = state;
       if (!currentProject) return;
@@ -5655,7 +5709,8 @@ const MainFrame = (props: Props): React.MixedElement => {
         dontFocusTab: true,
       });
 
-      setState(state => {
+      const selectedObjectName = options ? options.selectedObjectName : null;
+      const stateUpdatePromise = setState(state => {
         let editorTabs = openEditorTab(
           state.editorTabs,
           // $FlowFixMe[incompatible-type]
@@ -5677,6 +5732,23 @@ const MainFrame = (props: Props): React.MixedElement => {
           editorTabs,
         };
       });
+
+      if (selectedObjectName) {
+        stateUpdatePromise.then(newState => {
+          const openedTab = getEditorTabOpenedWithKey(
+            newState.editorTabs,
+            customObjectOpeningOptions.key
+          );
+          if (
+            openedTab &&
+            openedTab.editorTab.editorRef instanceof CustomObjectEditorContainer
+          ) {
+            openedTab.editorTab.editorRef.selectObjectByName(
+              selectedObjectName
+            );
+          }
+        });
+      }
     },
     [getEditorOpeningOptions, setState, state]
   );
@@ -9719,7 +9791,7 @@ const MainFrame = (props: Props): React.MixedElement => {
       onSceneObjectEdited={onSceneObjectEdited}
       onDeleteLayouts={deleteLayouts}
       onDeleteExternalLayouts={deleteExternalLayouts}
-      onDeleteEventsFunctionsExtension={deleteEventsFunctionsExtension}
+      onDeleteEventsFunctionsExtensions={deleteEventsFunctionsExtensions}
       onDeleteExternalEventsList={deleteExternalEventsList}
       onDeleteGameplayTests={(tests: Array<gdTest>, options) =>
         deleteGameplayTests({ type: 'project' }, tests, options)
