@@ -107,7 +107,12 @@ function createWindow() {
   gameIndexUrl = pathToFileURL(path.join(app.getAppPath(), gameIndexPath)).href;
   mainWindow.loadFile(gameIndexPath);
 
-  Menu.setApplicationMenu(null);
+  // On macOS, standard text editing shortcuts are dispatched through menu roles.
+  Menu.setApplicationMenu(
+    process.platform === 'darwin'
+      ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }])
+      : null
+  );
 
   // Open the DevTools.
   // mainWindow.webContents.openDevTools()

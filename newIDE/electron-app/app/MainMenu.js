@@ -1,5 +1,5 @@
 const electron = require('electron');
-const { app, Menu, ipcMain } = electron;
+const { BrowserWindow, Menu } = electron;
 const package = require('./package.json');
 
 /**
@@ -23,6 +23,15 @@ const buildElectronMenuFromDeclarativeTemplate = (window, mainMenuTemplate) => {
         click: hasOnClick
           ? function() {
               if (menuItemTemplate.onClickSendEvent) {
+              const focusedWindow = BrowserWindow.getFocusedWindow();
+              if (
+                menuItemTemplate.onClickSendEvent === 'main-menu-select-all' &&
+                focusedWindow &&
+                focusedWindow !== window
+              ) {
+                focusedWindow.webContents.selectAll();
+                return;
+              }
                 if (args)
                   window.webContents.send(
                     menuItemTemplate.onClickSendEvent,
