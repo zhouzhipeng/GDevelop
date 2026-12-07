@@ -87,6 +87,19 @@ namespace gdjs {
 
         this._object.onRendererInputValueChanged(this._input.value);
       });
+      this._input.addEventListener('keydown', (event) => {
+        if (!(event instanceof KeyboardEvent) || !this._input) return;
+        if (
+          (event.metaKey || event.ctrlKey) &&
+          !event.altKey &&
+          !event.shiftKey &&
+          !event.isComposing &&
+          event.key.toLowerCase() === 'a'
+        ) {
+          event.preventDefault();
+          this._input.select();
+        }
+      });
       this._input.addEventListener('touchstart', () => {
         if (!this._input) return;
 

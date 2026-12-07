@@ -148,6 +148,41 @@ describe('gdjs.TextInputRuntimeObject (using a PixiJS RuntimeGame with DOM eleme
     runtimeScene.unloadScene();
   });
 
+  it('selects the input text with Command or Control plus A', async () => {
+    const { runtimeScene, gameDomElementContainer } =
+      await setupObjectAndGetDomElementContainer();
+    try {
+      const input = gameDomElementContainer.querySelector('input');
+      if (!input) throw new Error('Expected an input element to be found');
+
+      for (const modifier of [{ metaKey: true }, { ctrlKey: true }]) {
+        input.setSelectionRange(2, 2);
+        const keyDown = new KeyboardEvent('keydown', {
+          key: 'a',
+          cancelable: true,
+          ...modifier,
+        });
+        input.dispatchEvent(keyDown);
+        expect(keyDown.defaultPrevented).to.be(true);
+        expect(input.selectionStart).to.be(0);
+        expect(input.selectionEnd).to.be(input.value.length);
+      }
+
+      input.setSelectionRange(2, 2);
+      input.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'a',
+          metaKey: true,
+          isComposing: true,
+        })
+      );
+      expect(input.selectionStart).to.be(2);
+      expect(input.selectionEnd).to.be(2);
+    } finally {
+      runtimeScene.unloadScene();
+    }
+  });
+
   it('changes the DOM element when the object type is updated', async () => {
     const { runtimeScene, gameDomElementContainer, object } =
       await setupObjectAndGetDomElementContainer();
