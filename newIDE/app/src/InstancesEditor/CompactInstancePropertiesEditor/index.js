@@ -522,6 +522,9 @@ export const CompactInstancePropertiesEditor = ({
                                         forceUpdate();
                                       }
                                     }
+                                    if (onInstancesModified) {
+                                      onInstancesModified(instances);
+                                    }
                                   }}
                                   resourceManagementProps={
                                     resourceManagementProps

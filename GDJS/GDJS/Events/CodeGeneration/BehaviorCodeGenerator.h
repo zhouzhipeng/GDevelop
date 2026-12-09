@@ -165,7 +165,7 @@ class BehaviorCodeGenerator {
       const gd::EventsBasedBehavior& eventsBasedBehavior,
       const gd::NamedPropertyDescriptor& property);
 
-  gd::String GenerateGetPropertyNetworkSyncDataCode(
+  gd::String GenerateGetPropertiesCode(
       const gd::EventsBasedBehavior& eventsBasedBehavior,
       const gd::NamedPropertyDescriptor& property);
 

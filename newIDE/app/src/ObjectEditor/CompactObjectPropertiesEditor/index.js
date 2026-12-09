@@ -797,7 +797,7 @@ export const CompactObjectPropertiesEditorContent = ({
                         behaviors={[behavior]}
                         object={object}
                         layersContainer={layersContainer}
-                        onBehaviorUpdated={() => {}}
+                        onBehaviorUpdated={() => onObjectsModified([object])}
                         resourceManagementProps={resourceManagementProps}
                         onOpenFullEditor={() =>
                           onEditObject(object, 'behaviors')

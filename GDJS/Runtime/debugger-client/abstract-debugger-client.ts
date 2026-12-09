@@ -1344,7 +1344,27 @@ namespace gdjs {
           }
         } else if (data.command === 'updateInstances') {
           if (inGameEditor) {
-            inGameEditor.reloadInstances(data.payload.instances);
+            inGameEditor.reloadInstances(
+              data.payload.instances,
+              (
+                newInstance: InstanceData,
+                runtimeObject: gdjs.RuntimeObject
+              ) => {
+                const oldInstance = inGameEditor
+                  .getEditedInstanceDataList()
+                  .find(
+                    (instance) =>
+                      instance.persistentUuid === newInstance.persistentUuid
+                  );
+                if (oldInstance) {
+                  that._hotReloader.hotReloadBehaviorOverridings(
+                    oldInstance,
+                    newInstance,
+                    runtimeObject
+                  );
+                }
+              }
+            );
           }
         } else if (data.command === 'addInstances') {
           if (inGameEditor) {
@@ -1902,11 +1922,13 @@ namespace gdjs {
         // Exclude some RuntimeScene fields:
         '_allInstancesList',
         '_signalBus',
+        '_baseLayer',
         // Exclude circular references to parent runtimeGame or runtimeScene:
         '_runtimeGame',
         '_runtimeScene',
         // Exclude some runtimeObject duplicated data:
         '_behaviorsTable',
+        '_cachedLayer',
         // Exclude some objects data:
         '_animations',
         '_animationFrame',

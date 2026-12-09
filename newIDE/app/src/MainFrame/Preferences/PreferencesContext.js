@@ -19,6 +19,8 @@ const electron = optionalRequire('electron');
 const remote = optionalRequire('@electron/remote');
 const app = remote ? remote.app : null;
 
+export type ResourcesListViewMode = 'folder-tree' | 'flat-list';
+
 export type AlertMessageIdentifier =
   | 'default-additional-work'
   | 'automatic-lighting-layer'
@@ -317,6 +319,7 @@ export type PreferencesValues = {|
   canonicalEventSerialization: boolean,
   resourcesToolsSettings: ResourcesToolsSettings,
   showExtensionChangesToKeepOnUpdate: boolean,
+  resourcesListViewMode: ResourcesListViewMode,
 |};
 
 /**
@@ -464,6 +467,7 @@ export type Preferences = {|
   setShowJsTypeError: (enabled: boolean) => void,
   setCanonicalEventSerialization: (enabled: boolean) => void,
   setShowExtensionChangesToKeepOnUpdate: (enabled: boolean) => void,
+  setResourcesListViewMode: (mode: ResourcesListViewMode) => void,
 |};
 
 export const initialPreferences = {
@@ -547,6 +551,7 @@ export const initialPreferences = {
     canonicalEventSerialization: false,
     resourcesToolsSettings: defaultResourcesToolsSettings,
     showExtensionChangesToKeepOnUpdate: false,
+    resourcesListViewMode: ('flat-list': ResourcesListViewMode),
   },
   setMultipleValues: () => {},
   setLanguage: () => {},
@@ -657,6 +662,7 @@ export const initialPreferences = {
   setShowJsTypeError: (enabled: boolean) => {},
   setCanonicalEventSerialization: (enabled: boolean) => {},
   setShowExtensionChangesToKeepOnUpdate: (enabled: boolean) => {},
+  setResourcesListViewMode: (mode: ResourcesListViewMode) => {},
 };
 
 const PreferencesContext: React.Context<Preferences> = React.createContext<Preferences>(

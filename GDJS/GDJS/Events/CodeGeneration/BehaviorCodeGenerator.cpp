@@ -220,7 +220,7 @@ gd::String BehaviorCodeGenerator::GenerateRuntimeBehaviorCompleteCode(
     gd::String getNetworkSyncDataCode;
     for (auto& property :
          eventsBasedBehavior.GetPropertyDescriptors().GetInternalVector()) {
-      getNetworkSyncDataCode += GenerateGetPropertyNetworkSyncDataCode(
+      getNetworkSyncDataCode += GenerateGetPropertiesCode(
           eventsBasedBehavior, *property);
     }
 
@@ -265,7 +265,7 @@ gd::String BehaviorCodeGenerator::GenerateRuntimeBehaviorTemplateCode(
     std::function<gd::String()> generateSharedPropertiesCode,
     std::function<gd::String()> generateMethodsCode,
     std::function<gd::String()> generateUpdateFromBehaviorDataCode,
-    std::function<gd::String()> generateGetNetworkSyncDataCode,
+    std::function<gd::String()> generateGetPropertiesCode,
     std::function<gd::String()> generateUpdateFromNetworkSyncDataCode) {
   return gd::String(R"jscode_template(
 CODE_NAMESPACE = CODE_NAMESPACE || {};
@@ -295,13 +295,17 @@ CODE_NAMESPACE.RUNTIME_BEHAVIOR_CLASSNAME = class RUNTIME_BEHAVIOR_CLASSNAME ext
     return true;
   }
 
+  getProperties() {
+    return {
+      GET_PROPERTIES_CODE
+    };
+  }
+
   // Network sync:
   getNetworkSyncData(syncOptions) {
     return {
       ...super.getNetworkSyncData(syncOptions),
-      props: {
-        GET_NETWORK_SYNC_DATA_CODE
-      }
+      props: this.getProperties()
     };
   }
   updateFromNetworkSyncData(networkSyncData, options) {
@@ -367,8 +371,8 @@ gdjs.registerBehavior("EXTENSION_NAME::BEHAVIOR_NAME", CODE_NAMESPACE.RUNTIME_BE
                     "behaviorName)"))
       .FindAndReplace("UPDATE_FROM_BEHAVIOR_DATA_CODE",
                       generateUpdateFromBehaviorDataCode())
-      .FindAndReplace("GET_NETWORK_SYNC_DATA_CODE",
-                      generateGetNetworkSyncDataCode())
+      .FindAndReplace("GET_PROPERTIES_CODE",
+                      generateGetPropertiesCode())
       .FindAndReplace("UPDATE_FROM_NETWORK_SYNC_DATA_CODE",
                       generateUpdateFromNetworkSyncDataCode())
       // It must be done before PROPERTIES_CODE.
@@ -527,18 +531,21 @@ gd::String BehaviorCodeGenerator::GenerateUpdatePropertyFromBehaviorDataCode(
       .FindAndReplace("RESOLVED_NEW_VALUE", newValueCode);
 }
 
-gd::String BehaviorCodeGenerator::GenerateGetPropertyNetworkSyncDataCode(
+gd::String BehaviorCodeGenerator::GenerateGetPropertiesCode(
     const gd::EventsBasedBehavior& eventsBasedBehavior,
     const gd::NamedPropertyDescriptor& property) {
+  const auto getterName = GetBehaviorPropertyGetterName(property.GetName());
   if (property.GetType() == "JsonObject") {
     return gd::String(R"jscode_template(
-    PROPERTY_NAME: this._behaviorData.PROPERTY_NAME.toJSObject(),)jscode_template")
-        .FindAndReplace("PROPERTY_NAME", property.GetName());
+    PROPERTY_NAME: this.GETTER_NAME().toJSObject(),)jscode_template")
+        .FindAndReplace("PROPERTY_NAME", property.GetName())
+        .FindAndReplace("GETTER_NAME", getterName);
   }
 
   return gd::String(R"jscode_template(
-    PROPERTY_NAME: this._behaviorData.PROPERTY_NAME,)jscode_template")
-      .FindAndReplace("PROPERTY_NAME", property.GetName());
+    PROPERTY_NAME: this.GETTER_NAME(),)jscode_template")
+      .FindAndReplace("PROPERTY_NAME", property.GetName())
+      .FindAndReplace("GETTER_NAME", getterName);
 }
 
 gd::String BehaviorCodeGenerator::GenerateUpdatePropertyFromNetworkSyncDataCode(

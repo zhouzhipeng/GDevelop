@@ -132,6 +132,10 @@ import {
 } from './CustomObjectResourceReload';
 import { type ObjectGroupEditorTab } from '../ObjectGroupEditor/EditedObjectGroupEditorDialog';
 import optionalRequire from '../Utils/OptionalRequire';
+import {
+  updateBehaviorOverridingsFromInGameEditor,
+  type InGameEditorBehaviorOverriding,
+} from '../InstancesEditor/BehaviorOverridings';
 
 const gd: libGDevelop = global.gd;
 const path = optionalRequire('path');
@@ -301,6 +305,8 @@ interface InstanceData extends InstancePersistentUuidData {
   numberProperties: InstanceNumberProperty[];
   stringProperties: InstanceStringProperty[];
   initialVariables: any[];
+
+  behaviorOverridings: Array<InGameEditorBehaviorOverriding>;
 }
 
 type InstanceChanges = {|
@@ -899,6 +905,7 @@ export default class SceneEditor extends React.Component<Props, State> {
         defaultDepth,
         stringProperties,
         numberProperties,
+        behaviorOverridings,
       } = instanceData;
       const instance = getInstanceInLayoutWithPersistentUuid(
         this.props.initialInstances,
@@ -937,6 +944,21 @@ export default class SceneEditor extends React.Component<Props, State> {
       }
       for (const property of numberProperties) {
         instance.setRawDoubleProperty(property.name, property.value);
+      }
+      if (behaviorOverridings && behaviorOverridings.length > 0) {
+        const object = getObjectByName(
+          this.props.globalObjectsContainer,
+          this.props.objectsContainer,
+          instance.getObjectName()
+        );
+        if (object) {
+          updateBehaviorOverridingsFromInGameEditor(
+            this.props.project,
+            object,
+            instance,
+            behaviorOverridings
+          );
+        }
       }
 
       modifiedInstances.push(instance);
