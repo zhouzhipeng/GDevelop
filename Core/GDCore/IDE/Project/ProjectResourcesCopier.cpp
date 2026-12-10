@@ -25,16 +25,15 @@ bool ProjectResourcesCopier::CopyAllResourcesTo(
     bool preserveAbsoluteFilenames,
     bool preserveDirectoryStructure) {
   if (updateOriginalProject) {
-    gd::ProjectResourcesCopier::AdaptFilePathsAndCopyAllResourcesTo(
+    return gd::ProjectResourcesCopier::AdaptFilePathsAndCopyAllResourcesTo(
         originalProject, fs, destinationDirectory, preserveAbsoluteFilenames,
         preserveDirectoryStructure);
   } else {
     gd::Project clonedProject = originalProject;
-    gd::ProjectResourcesCopier::AdaptFilePathsAndCopyAllResourcesTo(
+    return gd::ProjectResourcesCopier::AdaptFilePathsAndCopyAllResourcesTo(
         clonedProject, fs, destinationDirectory, preserveAbsoluteFilenames,
         preserveDirectoryStructure);
   }
-  return true;
 }
 
 bool ProjectResourcesCopier::AdaptFilePathsAndCopyAllResourcesTo(
@@ -57,6 +56,18 @@ bool ProjectResourcesCopier::AdaptFilePathsAndCopyAllResourcesTo(
   resourcesMergingHelper.PreserveAbsoluteFilenames(preserveAbsoluteFilenames);
   gd::ResourceExposer::ExposeWholeProjectResources(project,
                                                     resourcesMergingHelper);
+
+  if (resourcesMergingHelper.HasInvalidWebFiles()) return false;
+  for (const auto& webFile : resourcesMergingHelper.GetWebFiles()) {
+    gd::String destination = webFile.second;
+    fs.MakeAbsolute(destination, destinationDirectory);
+    const auto directory = fs.DirNameFrom(destination);
+    if (!fs.DirExists(directory)) fs.MkDir(directory);
+    if (!fs.CopyFile(webFile.first, destination)) {
+      gd::LogError(_("Unable to copy Web UI file: ") + webFile.first);
+      return false;
+    }
+  }
 
   // Copy resources
   map<gd::String, gd::String>& resourcesNewFilename =

@@ -593,7 +593,7 @@ class ExporterHelper {
    * \param progressDlg Optional wxProgressDialog which will be updated with the
    * progress.
    */
-  static void ExportResources(gd::AbstractFileSystem &fs,
+  bool ExportResources(gd::AbstractFileSystem &fs,
                               gd::Project &project,
                               gd::String exportDir);
 

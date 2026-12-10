@@ -208,6 +208,7 @@ void ArbitraryResourceWorker::ExposeResourceWithType(
     ExposeSpine(resourceName);
     return;
   }
+  if (resourceType == "web") return;
   if (resourceType == "javascript") {
     ExposeJavaScript(resourceName);
     return;

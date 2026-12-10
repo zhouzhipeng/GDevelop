@@ -33,7 +33,8 @@ export type ResourceKind =
   | 'atlas'
   | 'spine'
   | 'javascript'
-  | 'tslMaterial';
+  | 'tslMaterial'
+  | 'web';
 
 export const resourcesKindSupportedByResourceStore = ['audio', 'font'];
 
@@ -124,6 +125,30 @@ export const allResourceKindsAndMetadata = [
     fileExtensions: ['js'],
     createNewResource: (): gdJavaScriptResource => {
       return new gd.JavaScriptResource();
+    },
+  },
+  {
+    kind: 'web',
+    displayName: (t`Web UI file`: any),
+    fileExtensions: [
+      'html',
+      'htm',
+      'css',
+      'js',
+      'mjs',
+      'json',
+      'svg',
+      'png',
+      'jpg',
+      'jpeg',
+      'webp',
+      'woff',
+      'woff2',
+    ],
+    createNewResource: (): gdJavaScriptResource => {
+      const resource = new gd.JavaScriptResource();
+      resource.setKind('web');
+      return resource;
     },
   },
   {

@@ -183,6 +183,13 @@ export const getSpecializedParameterFieldType = (
   parameterMetadata: ?gdParameterMetadata
 ): string => {
   if (
+    fieldType === 'string' &&
+    (parameterMetadata?.getExtraInfo() === 'webUIInputName' ||
+      parameterMetadata?.getExtraInfo() === 'webUIEventName')
+  ) {
+    return parameterMetadata.getExtraInfo();
+  }
+  if (
     fieldType === 'stringWithSelector' &&
     parameterMetadata &&
     isEasingChoiceList(getParameterChoiceValues(parameterMetadata))

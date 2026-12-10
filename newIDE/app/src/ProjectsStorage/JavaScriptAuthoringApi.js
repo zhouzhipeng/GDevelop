@@ -160,6 +160,19 @@ declare namespace gdjs {
     setEffectBooleanParameter(effect: string, parameter: string, value: boolean): boolean;
   }
 
+  export type WebUIValue = null | boolean | number | string | WebUIValue[] | { [key: string]: WebUIValue };
+
+  /** @javascriptPublic A local HTML interface. */
+  export class WebUIRuntimeObject extends RuntimeObject {
+    registerRequestHandler(name: string, handler: (payload: WebUIValue) => WebUIValue | Promise<WebUIValue>): void;
+    sendMessage(name: string, payload: string): void;
+    setInput(name: string, payload: string): void;
+    hasMessage(name: string): boolean;
+    getMessageName(): string;
+    getMessagePayload(): string;
+    consumeMessage(): void;
+  }
+
   /** @javascriptPublic A Sprite object instance. */
   export class SpriteRuntimeObject extends RuntimeObject {
     getAnimation(): number;
@@ -796,6 +809,7 @@ export const buildRuntimeApiDeclaration = (): string => {
 };
 
 const runtimeTypeByObjectType = (objectType: string): string => {
+  if (objectType === 'WebUI::Panel') return 'gdjs.WebUIRuntimeObject';
   if (objectType === 'Sprite') return 'gdjs.SpriteRuntimeObject';
   if (objectType === 'TextObject::Text') return 'gdjs.TextRuntimeObject';
   if (objectType === 'TiledSpriteObject::TiledSprite')

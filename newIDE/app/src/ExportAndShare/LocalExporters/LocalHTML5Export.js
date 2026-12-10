@@ -21,6 +21,7 @@ import {
   PackResourcesField,
 } from '../GenericExporters/HTML5Export';
 import { downloadUrlsToLocalFiles } from '../../Utils/LocalFileDownloader';
+import { getLocalWebUIFiles } from './LocalPreviewLauncher/WatchWebUIFiles';
 import { packResourcesInFolder } from '../ResourcePacking/LocalResourcePacker';
 import DismissableTutorialMessage from '../../Hints/DismissableTutorialMessage';
 import { exportWholePixiProjectWithTSL } from '../../TSLMaterial/TSLMaterialProjectCompiler';
@@ -154,6 +155,7 @@ export const localHTML5ExportPipeline: ExportPipeline<
     }
     let exportSucceeded = false;
     try {
+      getLocalWebUIFiles(context.project);
       exportSucceeded = await exportWholePixiProjectWithTSL({
         project: context.project,
         exporter,

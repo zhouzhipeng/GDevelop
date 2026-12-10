@@ -344,6 +344,12 @@ const createField = (
       name,
       valueType: 'resource',
       resourceKind: kind,
+      ...(kind === 'web'
+        ? {
+            resourceNameFilter: (name: string, resource: gdResource) =>
+              /\.html?$/i.test(resource.getFile()),
+          }
+        : {}),
       getValue: getValueForString,
       setValue: (instance: Instance, newValue: string) => {
         setStringValue(instance, name, newValue);

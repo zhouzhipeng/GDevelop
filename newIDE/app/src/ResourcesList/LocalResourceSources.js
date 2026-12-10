@@ -30,6 +30,11 @@ import { Line } from '../UI/Grid';
 import RaisedButton from '../UI/RaisedButton';
 import { FileToCloudProjectResourceUploader } from './FileToCloudProjectResourceUploader';
 import { DialogPrimaryButton } from '../UI/Dialog';
+import {
+  importWebUIPackageFiles,
+  listWebUIPackageFiles,
+  readWebUIInterface,
+} from './LocalWebUIPackage';
 import ProjectResourcesChooser from './ProjectResources/ProjectResourcesChooser';
 
 const remote = optionalRequire('@electron/remote');
@@ -98,7 +103,13 @@ const localResourceSources: Array<ResourceSource> = [
           title: i18n._(t`Choose a file`),
           properties,
           filters: [
-            { name: i18n._(t`Supported files`), extensions: fileExtensions },
+            {
+              name: i18n._(t`Supported files`),
+              extensions:
+                kind === 'web' && !options.multiSelection
+                  ? ['html', 'htm']
+                  : fileExtensions,
+            },
           ],
           defaultPath: latestPath,
         });
@@ -107,6 +118,55 @@ const localResourceSources: Array<ResourceSource> = [
         const lastUsedPath = path.parse(filePaths[0]).dir;
         // $FlowFixMe[incompatible-type]
         setLastUsedPath(project, kind, lastUsedPath);
+
+        if (kind === 'web' && !options.multiSelection) {
+          const entryName = path.basename(filePaths[0]);
+          const packageFiles = await listWebUIPackageFiles(
+            lastUsedPath,
+            entryName,
+            fileExtensions
+          );
+          if (packageFiles.length > 1) {
+            const { response } = await dialog.showMessageBox(browserWindow, {
+              type: 'question',
+              message: i18n._(t`Import the Web UI package?`),
+              detail: packageFiles.join('\n'),
+              buttons: [
+                i18n._(t`Import package`),
+                i18n._(t`Import HTML only`),
+                i18n._(t`Cancel`),
+              ],
+              defaultId: 0,
+              cancelId: 2,
+            });
+            if (response === 2) return [];
+            if (response === 1) packageFiles.splice(1);
+          }
+          const interfaceMetadata = packageFiles.includes(
+            'gdevelop-web-ui.json'
+          )
+            ? await readWebUIInterface(lastUsedPath)
+            : '';
+          const importedFiles = await importWebUIPackageFiles(
+            projectPath,
+            lastUsedPath,
+            packageFiles
+          );
+          const reservedResourceNames = new Set<string>();
+          return importedFiles.map((file, index) => {
+            const resource = createNewResource();
+            resource.setFile(file);
+            resource.setName(file);
+            if (index === 0 && interfaceMetadata)
+              resource.setMetadata(interfaceMetadata);
+            prepareNewResourceForRegistration(
+              project,
+              resource,
+              reservedResourceNames
+            );
+            return resource;
+          });
+        }
 
         const importedResourcesFolder =
           options.importedResourcesFolder || DEFAULT_IMPORTED_RESOURCES_FOLDER;

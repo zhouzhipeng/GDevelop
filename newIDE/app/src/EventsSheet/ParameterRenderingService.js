@@ -89,6 +89,7 @@ import IdentifierField from './ParameterFields/IdentifierField';
 import TilemapResourceField from './ParameterFields/TilemapResourceField';
 import TilesetResourceField from './ParameterFields/TilesetResourceField';
 import Model3DResourceField from './ParameterFields/Model3DResourceField';
+import WebUIInputNameField from './ParameterFields/WebUIInputNameField';
 import TSLMaterialResourceField from './ParameterFields/TSLMaterialResourceField';
 import AtlasResourceField from './ParameterFields/AtlasResourceField';
 import {
@@ -118,6 +119,8 @@ const components: {
   expression: ExpressionField,
   string: EnumVariableValueField,
   stringWithSelector: StringWithSelectorField,
+  webUIInputName: WebUIInputNameField,
+  webUIEventName: WebUIInputNameField,
   easing: EasingField,
   numberWithChoices: NumberWithChoicesField,
   behavior: BehaviorField,

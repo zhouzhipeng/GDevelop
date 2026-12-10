@@ -1138,6 +1138,12 @@ namespace gdjs {
                 that.sendHotReloaderLogs(logs);
               });
           }
+        } else if (data.command === 'webUIFilesChanged') {
+          window.dispatchEvent(
+            new CustomEvent('gdjs-web-ui-files-changed', {
+              detail: data.payload,
+            })
+          );
         } else if (data.command === 'hotReloadObjects') {
           if (inGameEditor) {
             const editedInstanceContainer =

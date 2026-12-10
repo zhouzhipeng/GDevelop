@@ -151,7 +151,9 @@ protected:
    * \brief Expose a resource: resources that have a file are
    * exposed as file (see ExposeFile).
    */
-  void ExposeResource(gd::Resource &resource);
+ protected:
+  virtual void ExposeResource(gd::Resource &resource);
+ private:
 };
 
 /**

@@ -15,7 +15,8 @@ export type { ResourcePackPlan };
  * couple of files per Spine object, so leaving them out of the packs does not
  * threaten the file count. Their pages are plain images and are still packed.
  */
-export const RESOURCE_KINDS_NEVER_PACKED = ['spine', 'atlas'];
+// Web UI documents and their dependencies use normal browser URLs.
+export const RESOURCE_KINDS_NEVER_PACKED = ['spine', 'atlas', 'web'];
 
 const PROJECT_DATA_PREFIX = 'gdjs.projectData = ';
 const RUNTIME_GAME_OPTIONS_PREFIX = 'gdjs.runtimeGameOptions = ';

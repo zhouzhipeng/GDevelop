@@ -223,7 +223,7 @@ export const CompactResourceSelectorWithThumbnail = ({
           prepareNewResourceForRegistration(project, resource);
         }
 
-        const resourceName: string = resource.getName();
+        let resourceName: string = resource.getName();
         if (resourceNameFilter && !resourceNameFilter(resourceName, resource)) {
           showErrorBox({
             message:
@@ -234,17 +234,49 @@ export const CompactResourceSelectorWithThumbnail = ({
         }
 
         if (selectedResourceSource.shouldCreateResource) {
-          applyResourceDefaults(project, resource);
-
-          // addResource will check if a resource with the same name exists, and if it is
-          // the case, no new resource will be added.
-          const hasCreatedAnyResource = project
-            .getResourcesManager()
-            .addResource(resource);
-
-          // Important, we are responsible for deleting the resources that were given to us.
-          // Otherwise we have a memory leak, as calling addResource is making a copy of the resource.
-          selectedResources.forEach(resource => resource.delete());
+          const resourcesManager = project.getResourcesManager();
+          let hasCreatedAnyResource = false;
+          try {
+            const resourcesToAdd =
+              resourceKind === 'web' ? selectedResources : [resource];
+            for (const selected of resourcesToAdd) {
+              if (resourceKind === 'web') {
+                const names = resourcesManager.getResourceNamesWithFile(
+                  selected.getFile()
+                );
+                let existingName;
+                try {
+                  existingName = names
+                    .toJSArray()
+                    .find(
+                      name =>
+                        resourcesManager.getResource(name).getKind() === 'web'
+                    );
+                } finally {
+                  names.delete();
+                }
+                if (existingName) {
+                  if (selected === resource) {
+                    resourceName = existingName;
+                    const existing = resourcesManager.getResource(existingName);
+                    if (
+                      selected.getMetadata() &&
+                      existing.getMetadata() !== selected.getMetadata()
+                    ) {
+                      existing.setMetadata(selected.getMetadata());
+                      hasCreatedAnyResource = true;
+                    }
+                  }
+                  continue;
+                }
+              }
+              applyResourceDefaults(project, selected);
+              if (resourcesManager.addResource(selected))
+                hasCreatedAnyResource = true;
+            }
+          } finally {
+            selectedResources.forEach(selected => selected.delete());
+          }
 
           if (hasCreatedAnyResource) {
             await resourceManagementProps.onFetchNewlyAddedResources();

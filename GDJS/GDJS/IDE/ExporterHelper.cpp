@@ -208,7 +208,7 @@ bool ExporterHelper::ExportProjectForPixiPreview(
   } else {
     // Export resources (*before* generating events as some resources filenames
     // may be updated)
-    ExportResources(fs, exportedProject, options.exportPath);
+    if (!ExportResources(fs, exportedProject, options.exportPath)) return false;
 
     previousTime = LogTimeSpent("Resource export", previousTime);
   }
@@ -1715,7 +1715,7 @@ bool ExporterHelper::ExportIncludesAndLibs(
   return true;
 }
 
-void ExporterHelper::ExportResources(gd::AbstractFileSystem &fs,
+bool ExporterHelper::ExportResources(gd::AbstractFileSystem &fs,
                                      gd::Project &project,
                                      gd::String exportDir) {
   // TSL source is authoritative editor input, not a runtime asset. Generated
@@ -1729,8 +1729,37 @@ void ExporterHelper::ExportResources(gd::AbstractFileSystem &fs,
       resourcesManager.RemoveResource(resourceName);
     }
   }
-  gd::ProjectResourcesCopier::CopyAllResourcesTo(
-      project, fs, exportDir, true, false, false);
+  if (!gd::ProjectResourcesCopier::CopyAllResourcesTo(
+          project, fs, exportDir, true, false, false)) {
+    return false;
+  }
+
+  std::set<gd::String> webUIDirectories;
+  const gd::String clientFile = "__gdevelop_web_ui.js";
+  for (const auto &resourceName : resourcesManager.GetAllResourceNames()) {
+    const auto &resource = resourcesManager.GetResource(resourceName);
+    if (resource.GetKind() != "web") continue;
+    const auto &file = resource.GetFile();
+    if (fs.FileNameFrom(file) == clientFile) {
+      gd::LogError(_("Reserved Web UI filename: ") + file);
+      return false;
+    }
+    const auto extensionPosition = file.find_last_of(".");
+    if (extensionPosition == gd::String::npos) continue;
+    const auto extension = file.substr(extensionPosition).LowerCase();
+    if (extension == ".html" || extension == ".htm") {
+      webUIDirectories.insert(fs.DirNameFrom(file));
+    }
+  }
+  const gd::String source = gdjsRoot + "/Runtime/Extensions/WebUI/webuiclient.js";
+  for (const auto &directory : webUIDirectories) {
+    const gd::String output = exportDir + "/" + directory + "/" + clientFile;
+    if (!fs.CopyFile(source, output)) {
+      gd::LogError(_("Unable to export the Web UI client to ") + output);
+      return false;
+    }
+  }
+  return true;
 }
 
 void ExporterHelper::AddDeprecatedFontFilesToFontResources(

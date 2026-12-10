@@ -514,6 +514,7 @@ export const SETTINGS_FILE_SCHEMAS = Object.freeze({
               'spine',
               'javascript',
               'tslMaterial',
+              'web',
               'internal-in-game-editor-only-svg',
             ],
             capabilitiesByValue: {

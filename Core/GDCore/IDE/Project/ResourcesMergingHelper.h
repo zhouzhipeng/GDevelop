@@ -80,6 +80,13 @@ public:
    * filenames.
    */
   void ExposeFile(gd::String& resource) override;
+  void ExposeResource(gd::Resource& resource) override;
+
+  const std::map<gd::String, gd::String>& GetWebFiles() const {
+    return webFiles;
+  }
+
+  bool HasInvalidWebFiles() const { return hasInvalidWebFiles; }
 
  protected:
   void SetNewFilename(gd::String oldFilename, gd::String newFilename);
@@ -92,6 +99,8 @@ public:
    * New file names that can be accessed by their original name.
    */
   std::map<gd::String, gd::String> newFilenames;
+  std::map<gd::String, gd::String> webFiles;
+  bool hasInvalidWebFiles = false;
   gd::String baseDirectory;
   bool preserveDirectoriesStructure;  ///< If set to true, the directory
                                       ///< structure, starting from

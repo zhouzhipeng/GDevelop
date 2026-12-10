@@ -6,6 +6,7 @@ import RenderedPanelSpriteInstance from './Renderers/RenderedPanelSpriteInstance
 import RenderedTextInstance from './Renderers/RenderedTextInstance';
 import RenderedShapePainterInstance from './Renderers/RenderedShapePainterInstance';
 import RenderedTextEntryInstance from './Renderers/RenderedTextEntryInstance';
+import RenderedWebUIInstance from './Renderers/RenderedWebUIInstance';
 import RenderedParticleEmitterInstance from './Renderers/RenderedParticleEmitterInstance';
 import RenderedCustomObjectInstance from './Renderers/RenderedCustomObjectInstance';
 import LegacyRenderedCustomObjectInstance from './Renderers/LegacyRenderedCustomObjectInstance';
@@ -51,6 +52,7 @@ const ObjectsRenderingService = {
     'TextObject::Text': RenderedTextInstance,
     'PrimitiveDrawing::Drawer': RenderedShapePainterInstance,
     'TextEntryObject::TextEntry': RenderedTextEntryInstance,
+    'WebUI::Panel': RenderedWebUIInstance,
     'ParticleSystem::ParticleEmitter': RenderedParticleEmitterInstance,
   },
   renderers3D: {},

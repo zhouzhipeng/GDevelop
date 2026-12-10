@@ -141,7 +141,11 @@ ResourcesContainer::CreateResource(const gd::String &kind) {
     return std::make_shared<SpineResource>();
   else if (kind == "javascript")
     return std::make_shared<JavaScriptResource>();
-  else if (kind == "tslMaterial")
+  else if (kind == "web") {
+    auto resource = std::make_shared<JavaScriptResource>();
+    resource->SetKind(kind);
+    return resource;
+  } else if (kind == "tslMaterial")
     return std::make_shared<TSLMaterialResource>();
   else if (kind == "internal-in-game-editor-only-svg")
     return std::make_shared<InternalInGameEditorOnlySvgResource>();

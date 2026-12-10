@@ -12,8 +12,35 @@
 #include "GDCore/String.h"
 #include "GDCore/Tools/Localization.h"
 #include "GDCore/Tools/Log.h"
+#include "GDCore/Project/ResourcesContainer.h"
 
 namespace gd {
+
+void ResourcesMergingHelper::ExposeResource(gd::Resource& resource) {
+  if (resource.GetKind() != "web" || shouldUseOriginalAbsoluteFilenames) {
+    ArbitraryResourceWorker::ExposeResource(resource);
+    return;
+  }
+
+  const gd::String file = gd::AbstractFileSystem::NormalizeSeparator(resource.GetFile());
+  const gd::String segments = "/" + file + "/";
+  if (file.empty() || fs.IsAbsolute(file) || file.find(":") != gd::String::npos ||
+      segments.find("//") != gd::String::npos ||
+      segments.find("/../") != gd::String::npos ||
+      segments.find("/./") != gd::String::npos) {
+    hasInvalidWebFiles = true;
+    gd::LogError(_("Invalid project-relative Web UI file: ") + file);
+    return;
+  }
+
+  gd::String source = file;
+  fs.MakeAbsolute(source, baseDirectory);
+  const gd::String destination = preserveDirectoriesStructure
+                                     ? file
+                                     : "__gdevelop_web/" + file;
+  webFiles[source] = destination;
+  resource.SetFile(destination);
+}
 
 void ResourcesMergingHelper::ExposeFile(gd::String& resourceFilename) {
   if (resourceFilename.empty()) return;

@@ -670,5 +670,6 @@ declare type ResourceKind =
   | 'model3D'
   | 'atlas'
   | 'spine'
+  | 'web'
   | 'internal-in-game-editor-only-svg'
   | 'fake-resource-kind-for-testing-only';

@@ -1461,6 +1461,11 @@ export const SYSTEM_INSTRUCTION_NAMES: { [string]: string } = {
     'setMaterialVector4Parameter',
   'action|TextContainerCapability||TextContainerCapability::TextContainerBehavior|TextContainerCapability::TextContainerBehavior::SetValue':
     'setTextValue',
+  'action|WebUI|WebUI::Panel||WebUI::Panel::SetInput': 'set_web_ui_input',
+  'action|WebUI|WebUI::Panel||WebUI::Panel::SendMessage': 'send_web_message',
+  'action|WebUI|WebUI::Panel||WebUI::Panel::ConsumeMessage':
+    'consume_web_message',
+  'condition|WebUI|WebUI::Panel||WebUI::Panel::HasMessage': 'has_web_message',
   'action|TextInput|TextInput::TextInputObject||TextInput::TextInputObject::Focus':
     'textInputFocus',
   'action|TextInput|TextInput::TextInputObject||TextInput::TextInputObject::SetBorderColor':

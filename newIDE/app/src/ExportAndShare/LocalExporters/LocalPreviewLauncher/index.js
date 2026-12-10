@@ -1,6 +1,7 @@
 // @flow
 import * as React from 'react';
 import LocalFileSystem from '../LocalFileSystem';
+import { getLocalWebUIFiles, watchWebUIFiles } from './WatchWebUIFiles';
 import {
   getLocalElectronServicePreview,
   type DesktopServicePreview,
@@ -108,6 +109,12 @@ export default class LocalPreviewLauncher extends React.Component<
   State
 > {
   canDoNetworkPreview = (): any => true;
+  _stopWebUIWatcher: ?() => void;
+
+  componentWillUnmount() {
+    if (this._stopWebUIWatcher) this._stopWebUIWatcher();
+  }
+
   _onPreviewWindowClosed: ?(event: any) => Promise<void>;
   _previewTSLRuntimeModes: { [string]: boolean } = {
     regular: false,
@@ -370,6 +377,7 @@ export default class LocalPreviewLauncher extends React.Component<
       );
     }
 
+    const webUIFiles = getLocalWebUIFiles(project);
     const { outputDir, exporter, gdjsRoot, fileSystem } = await prepareExporter(
       {
         isForInGameEdition: previewOptions.isForInGameEdition,
@@ -608,6 +616,27 @@ export default class LocalPreviewLauncher extends React.Component<
       dataJsPath,
       addGlobalObjectGroupsToDataJs(project, fileSystem.readFile(dataJsPath))
     );
+
+    if (
+      !previewOptions.isForInGameEdition &&
+      !previewOptions.isForGameplayTest &&
+      !previewOptions.networkPreview
+    ) {
+      if (this._stopWebUIWatcher) this._stopWebUIWatcher();
+      this._stopWebUIWatcher = watchWebUIFiles(
+        webUIFiles,
+        outputDir,
+        (files, revision) => {
+          const server = this.getPreviewDebuggerServer();
+          for (const debuggerId of server.getExistingPreviewDebuggerIds()) {
+            server.sendMessage(debuggerId, {
+              command: 'webUIFilesChanged',
+              payload: { files, revision },
+            });
+          }
+        }
+      );
+    }
 
     let windowLaunch: ?Promise<void> = null;
     if (shouldHotReload) {

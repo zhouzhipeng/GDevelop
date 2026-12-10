@@ -92,7 +92,7 @@ bool Exporter::ExportWholePixiProject(const ExportOptions &options) {
 
     // Export the resources (before generating events as some resources
     // filenames may be updated)
-    helper.ExportResources(fs, exportedProject, exportDir);
+    if (!helper.ExportResources(fs, exportedProject, exportDir)) return false;
 
     // Compatibility with GD <= 5.0-beta56
     // Stay compatible with text objects declaring their font as just a filename
