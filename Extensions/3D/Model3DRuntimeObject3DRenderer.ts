@@ -470,6 +470,51 @@ namespace gdjs {
     }
   }
 
+  type BoneBox = { boneIndex: integer; box: THREE.Box3 };
+
+  const boneBoxesByGeometry = new WeakMap<
+    THREE.BufferGeometry,
+    Array<BoneBox>
+  >();
+  const workVector = new THREE.Vector3();
+  const workMatrix = new THREE.Matrix4();
+  const workBoneBox = new THREE.Box3();
+  const workMeshBox = new THREE.Box3();
+
+  /**
+   * Return, for each bone moving some vertices of the mesh, the box of these
+   * vertices in the bone space. A box stays valid for any pose of its bone.
+   */
+  const getBoneBoxes = (skinnedMesh: THREE.SkinnedMesh): Array<BoneBox> => {
+    const geometry = skinnedMesh.geometry;
+    let boneBoxes = boneBoxesByGeometry.get(geometry);
+    if (boneBoxes) return boneBoxes;
+
+    const boneInverses = skinnedMesh.skeleton.boneInverses;
+    const boxes = boneInverses.map(() => new THREE.Box3());
+    const positions = geometry.getAttribute('position');
+    const skinIndices = geometry.getAttribute('skinIndex');
+    const skinWeights = geometry.getAttribute('skinWeight');
+    for (let vertexIndex = 0; vertexIndex < positions.count; vertexIndex++) {
+      for (let component = 0; component < 4; component++) {
+        if (skinWeights.getComponent(vertexIndex, component) === 0) continue;
+        const boneIndex = skinIndices.getComponent(vertexIndex, component);
+        workVector
+          .fromBufferAttribute(positions, vertexIndex)
+          .applyMatrix4(skinnedMesh.bindMatrix)
+          .applyMatrix4(boneInverses[boneIndex]);
+        boxes[boneIndex].expandByPoint(workVector);
+      }
+    }
+    boneBoxes = [];
+    for (let boneIndex = 0; boneIndex < boxes.length; boneIndex++) {
+      if (!boxes[boneIndex].isEmpty())
+        boneBoxes.push({ boneIndex, box: boxes[boneIndex] });
+    }
+    boneBoxesByGeometry.set(geometry, boneBoxes);
+    return boneBoxes;
+  };
+
   class Model3DRuntimeObject3DRenderer extends gdjs.RuntimeObject3DRenderer {
     private _model3DRuntimeObject: gdjs.Model3DRuntimeObject;
     /**
@@ -503,6 +548,7 @@ namespace gdjs {
     private _springBoneAnimationQuaternion = new THREE.Quaternion();
     private _springBoneTargetQuaternion = new THREE.Quaternion();
     private _originalModel: THREE_ADDONS.GLTF;
+    private _skinnedMeshes: Array<THREE.SkinnedMesh> = [];
     private _animationMixer: THREE.AnimationMixer;
     private _action: THREE.AnimationAction | null;
     private _model3DManager: gdjs.Model3DManager;
@@ -894,6 +940,7 @@ namespace gdjs {
         flatIndex++;
       }
       this._clonedModelRoot.updateMatrixWorld(true);
+      this._updateSkinnedMeshesBounds();
       return true;
     }
 
@@ -960,6 +1007,37 @@ namespace gdjs {
       // mixer-time fade weights running. Freeze the entire pose until resumed.
       if (this._model3DRuntimeObject.isAnimationPaused()) return;
       this._animationMixer.update(timeDelta);
+      this._updateSkinnedMeshesBounds();
+    }
+
+    /**
+     * Make the bounds used to cull skinned meshes follow their bones, as
+     * Three.js only evaluates them once, for the first pose rendered.
+     */
+    private _updateSkinnedMeshesBounds() {
+      if (this._skinnedMeshes.length === 0) return;
+
+      this._threeObject.updateMatrixWorld();
+      for (let index = 0; index < this._skinnedMeshes.length; index++) {
+        const skinnedMesh = this._skinnedMeshes[index];
+        const bones = skinnedMesh.skeleton.bones;
+        const boneBoxes = getBoneBoxes(skinnedMesh);
+        workMeshBox.makeEmpty();
+        for (let boxIndex = 0; boxIndex < boneBoxes.length; boxIndex++) {
+          const boneBox = boneBoxes[boxIndex];
+          workMatrix.multiplyMatrices(
+            skinnedMesh.bindMatrixInverse,
+            bones[boneBox.boneIndex].matrixWorld
+          );
+          workMeshBox.union(
+            workBoneBox.copy(boneBox.box).applyMatrix4(workMatrix)
+          );
+        }
+        if (!skinnedMesh.boundingSphere) {
+          skinnedMesh.boundingSphere = new THREE.Sphere();
+        }
+        workMeshBox.getBoundingSphere(skinnedMesh.boundingSphere);
+      }
     }
 
     private _releaseCurrentModelInstance(
@@ -983,6 +1061,7 @@ namespace gdjs {
       }
       this._action = null;
       this._clonedModelRoot = null;
+      this._skinnedMeshes = [];
       this._bonesByCanonicalName = null;
       this._ambiguousBoneNames = null;
       this._bonePoseScratch = null;
@@ -1269,6 +1348,10 @@ namespace gdjs {
       // Replace the 3D object.
       this.get3DRendererObject().add(threeObject);
       this._threeObject = threeObject;
+      threeObject.traverse((child) => {
+        const skinnedMesh = child as THREE.SkinnedMesh;
+        if (skinnedMesh.isSkinnedMesh) this._skinnedMeshes.push(skinnedMesh);
+      });
       this.updatePosition();
       this._updateShadow();
       this._notifyThreeMaterialRootChanged({
@@ -1372,6 +1455,9 @@ namespace gdjs {
         return;
       }
       const previousAction = this._action;
+      if (previousAction && ignoreCrossFade) {
+        this._animationMixer.stopAllAction();
+      }
       this._action = this._animationMixer.clipAction(clip);
       // Reset the animation and play it from the start.
       // `clipAction` always gives back the same action for a given animation
@@ -1399,6 +1485,7 @@ namespace gdjs {
       this._action.play();
       // Make sure the first frame is displayed.
       this._animationMixer.update(0);
+      this._updateSkinnedMeshesBounds();
     }
 
     getAnimationElapsedTime(): float {
