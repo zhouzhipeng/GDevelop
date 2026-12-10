@@ -267,7 +267,7 @@ tests/<Encoded name>.js
 objects/<Object>.gdl
 scenes/<Scene>/scene.gdl
 scenes/<Scene>/objects/<Object>.gdl
-scenes/<Scene>/functions/sceneUpdate.gdl
+scenes/<Scene>/functions/sceneUpdate.gdl # when attached, even with an empty body
 scenes/<Scene>/functions/<OptionalLifecycle>.gdl # only when non-empty
 scenes/<Scene>/external-events/<Fragment>.gdl
 scenes/<Scene>/external-layout/<External>.gdl

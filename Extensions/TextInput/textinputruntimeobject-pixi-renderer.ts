@@ -27,6 +27,20 @@ namespace gdjs {
   };
 
   class TextInputRuntimeObjectPixiRenderer {
+    private static readonly _nestedInputsByScene = new WeakMap<
+      gdjs.RuntimeScene,
+      Set<TextInputRuntimeObjectPixiRenderer>
+    >();
+
+    static hideInvisibleNestedInputs(container: gdjs.RuntimeInstanceContainer) {
+      if (!(container instanceof gdjs.RuntimeScene)) return;
+      const inputs = this._nestedInputsByScene.get(container);
+      if (!inputs) return;
+      // A hidden prefab is skipped by the scene renderer. Hide its DOM inputs
+      // here because they are outside the prefab's Pixi scene graph.
+      for (const input of inputs) input._hideIfInvisible();
+    }
+
     private _object: gdjs.TextInputRuntimeObject;
     private _input: HTMLInputElement | HTMLTextAreaElement | null = null;
     private _instanceContainer: gdjs.RuntimeInstanceContainer;
@@ -132,9 +146,29 @@ namespace gdjs {
         .getRenderer()
         .getDomElementContainer()!
         .appendChild(this._form);
+
+      if (
+        this._instanceContainer instanceof
+        gdjs.CustomRuntimeObjectInstanceContainer
+      ) {
+        const scene = this._instanceContainer.getScene();
+        let inputs =
+          TextInputRuntimeObjectPixiRenderer._nestedInputsByScene.get(scene);
+        if (!inputs) {
+          inputs = new Set();
+          TextInputRuntimeObjectPixiRenderer._nestedInputsByScene.set(
+            scene,
+            inputs
+          );
+        }
+        inputs.add(this);
+      }
     }
 
     _destroyElement() {
+      TextInputRuntimeObjectPixiRenderer._nestedInputsByScene
+        .get(this._instanceContainer.getScene())
+        ?.delete(this);
       if (this._form) {
         this._form.remove();
         this._form = null;
@@ -164,42 +198,31 @@ namespace gdjs {
       this._destroyElement();
     }
 
-    updatePreRender() {
-      if (!this._input || !this._form) return;
-      // Hide the input entirely if the object is hidden.
-      // Because this object is rendered as a DOM element (and not part of the PixiJS
-      // scene graph), we have to do this manually.
-      if (this._object.isHidden()) {
-        this._form.style.display = 'none';
-        return;
-      }
-
-      // Hide the input entirely if the layer is not visible.
-      // Because this object is rendered as a DOM element (and not part of the PixiJS
-      // scene graph), we have to do this manually.
-      {
-        let instanceContainer = this._instanceContainer;
-        let object: gdjs.RuntimeObject = this._object;
-        let hasParent = true;
-        do {
-          const layer = instanceContainer.getLayer(object.getLayer());
-          if (!layer.isVisible() || !object.isVisible()) {
-            this._form.style.display = 'none';
-            return;
-          }
-          // TODO Declare an interface to move up in the object tree.
-          if (
+    private _hideIfInvisible(): boolean {
+      if (!this._form) return true;
+      let instanceContainer = this._instanceContainer;
+      let object: gdjs.RuntimeObject = this._object;
+      for (;;) {
+        const layer = instanceContainer.getLayer(object.getLayer());
+        if (object.isHidden() || !layer.isVisible()) {
+          this._form.style.display = 'none';
+          return true;
+        }
+        if (
+          !(
             instanceContainer instanceof
             gdjs.CustomRuntimeObjectInstanceContainer
-          ) {
-            object = instanceContainer.getOwner();
-            instanceContainer = object.getInstanceContainer();
-          } else {
-            hasParent = false;
-          }
-        } while (hasParent);
+          )
+        ) {
+          return false;
+        }
+        object = instanceContainer.getOwner();
+        instanceContainer = object.getInstanceContainer();
       }
+    }
 
+    updatePreRender() {
+      if (!this._input || !this._form || this._hideIfInvisible()) return;
       const workingPoint: FloatPoint = gdjs.staticArray(
         TextInputRuntimeObjectPixiRenderer.prototype.updatePreRender
       ) as FloatPoint;
@@ -621,6 +644,10 @@ namespace gdjs {
 
     focus() {}
   }
+
+  gdjs.registerRuntimeInstanceContainerPreObjectsRenderCallback((container) => {
+    TextInputRuntimeObjectPixiRenderer.hideInvisibleNestedInputs(container);
+  });
 
   /** @category Renderers > Text Input */
   export const TextInputRuntimeObjectRenderer =

@@ -422,16 +422,40 @@ describe('Local multi-file project storage', () => {
     ).toBe(true);
   });
 
-  test('reports a missing required lifecycle settings document as a managed source error', async () => {
+  test('saves and reopens a scene after removing its empty sceneUpdate', async () => {
     const entryPath = path.join(temporaryDirectory, 'project.gdl');
-    await writeLegacyProjectAsMultiFile(projectFixture, entryPath);
-    fs.unlinkSync(
-      path.join(temporaryDirectory, 'scenes/Main/functions/sceneUpdate.gdl')
+    const updatePath = path.join(
+      temporaryDirectory,
+      'scenes/Main/functions/sceneUpdate.gdl'
     );
+    await writeLegacyProjectAsMultiFile(projectFixture, entryPath);
+    expect(fs.existsSync(updatePath)).toBe(true);
 
-    await expect(openMultiFileProject(entryPath)).rejects.toMatchObject({
-      code: 'MULTIFILE_MISSING_FILE',
-    });
+    const project = await openMultiFileProject(entryPath);
+    project.layouts[0].sceneLifecycleFunctions = [];
+    await writeLegacyProjectAsMultiFile(project, entryPath);
+
+    expect(fs.existsSync(updatePath)).toBe(false);
+    const reopened = await openMultiFileProject(entryPath);
+    expect(reopened.layouts[0].sceneLifecycleFunctions).toEqual([]);
+    expect(reopened.layouts[0].events).toEqual([]);
+
+    const gd: libGDevelop = global.gd;
+    const nativeProject = gd.ProjectHelper.createNewGDJSProject();
+    try {
+      unserializeFromJSObject(nativeProject, reopened);
+      expect(
+        nativeProject
+          .getLayoutAt(0)
+          .getLifecycleEventsFunctions()
+          .hasByName('sceneUpdate')
+      ).toBe(false);
+    } finally {
+      nativeProject.delete();
+    }
+
+    await writeLegacyProjectAsMultiFile(reopened, entryPath);
+    expect(fs.existsSync(updatePath)).toBe(false);
   });
 
   test('discovers and rejects canonical retired layout and function sources', async () => {

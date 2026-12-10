@@ -179,6 +179,16 @@ const SCENE_LIFECYCLE_FUNCTION_NAMES = new Set(
 );
 const LEGACY_SCENE_LIFECYCLE_PRESENCE_FIELD = 'sceneLifecycleFunctions';
 
+const shouldWriteSceneLifecycleFunction = (owner, name, events) => {
+  if (events.length > 0) return true;
+  // Older legacy projects implicitly attach sceneUpdate, even if it is empty.
+  const presence = owner[LEGACY_SCENE_LIFECYCLE_PRESENCE_FIELD];
+  return (
+    name === 'sceneUpdate' &&
+    (!Array.isArray(presence) || presence.includes(name))
+  );
+};
+
 export class MultiFileProjectError extends Error {
   code: string;
   fileUri: ?string;
@@ -1623,7 +1633,8 @@ const splitSceneLifecycleFunctions = ({
 }) => {
   SCENE_LIFECYCLE_FUNCTION_DEFINITIONS.forEach(definition => {
     const events = owner[definition.legacyField] || [];
-    if (definition.name !== 'sceneUpdate' && events.length === 0) return;
+    if (!shouldWriteSceneLifecycleFunction(owner, definition.name, events))
+      return;
 
     const settingsUri = encodeUriPath([
       ...baseSegments,
@@ -3310,17 +3321,12 @@ export const composeLegacyProjectFromFiles = (filesInput, options = {}) => {
         });
       });
 
-    if (!documentsByName.has('sceneUpdate')) {
-      fail(
-        'MULTIFILE_MISSING_FILE',
-        `${label} must contain the required sceneUpdate lifecycle function.`,
-        encodeUriPath([...baseSegments, 'functions', 'sceneUpdate.gdl'])
-      );
-    }
     return documentsByName;
   };
   const compileSceneLifecycleBodies = (documentsByName, label) => {
     const legacyBodies = {
+      // Keep the legacy empty update body without attaching the function.
+      events: [],
       [LEGACY_SCENE_LIFECYCLE_PRESENCE_FIELD]: [],
     };
     SCENE_LIFECYCLE_FUNCTION_DEFINITIONS.forEach(definition => {
@@ -3343,12 +3349,6 @@ export const composeLegacyProjectFromFiles = (filesInput, options = {}) => {
       legacyBodies[LEGACY_SCENE_LIFECYCLE_PRESENCE_FIELD].push(definition.name);
       legacyBodies[definition.legacyField] = events;
     });
-    if (legacyBodies.events === undefined) {
-      fail(
-        'MULTIFILE_MISSING_FILE',
-        `${label} has no sceneUpdate events body.`
-      );
-    }
     return legacyBodies;
   };
   const projectObjectDocuments = readObjectDocuments({
@@ -4646,17 +4646,6 @@ const normalizeLayoutFragment = (layout, editorField, hasLayers = true) => {
   }
 };
 
-const normalizeLegacySceneLifecyclePresence = owner => {
-  if (owner[LEGACY_SCENE_LIFECYCLE_PRESENCE_FIELD] !== undefined) return;
-  owner[
-    LEGACY_SCENE_LIFECYCLE_PRESENCE_FIELD
-  ] = SCENE_LIFECYCLE_FUNCTION_DEFINITIONS.filter(
-    definition =>
-      definition.name === 'sceneUpdate' ||
-      owner[definition.legacyField] !== undefined
-  ).map(definition => definition.name);
-};
-
 export const normalizeLegacyProjectForMultiFile = (
   legacyProject,
   options = {}
@@ -4671,18 +4660,21 @@ export const normalizeLegacyProjectForMultiFile = (
     project.tests = normalizeGameplayTestsForMultiFile(project.tests);
   }
   project.layouts.forEach(layout => {
-    normalizeLegacySceneLifecyclePresence(layout);
-    layout.events = parseLegacyEventsJson(JSON.stringify(layout.events || []));
-    ['sceneLoadEvents', 'sceneSignalEvents', 'sceneUnloadEvents'].forEach(
-      field => {
-        if (layout[field] !== undefined) {
-          layout[field] = parseLegacyEventsJson(
-            JSON.stringify(layout[field] || [])
-          );
-          if (!layout[field].length) delete layout[field];
-        }
+    const lifecycleFunctions = [];
+    SCENE_LIFECYCLE_FUNCTION_DEFINITIONS.forEach(({ name, legacyField }) => {
+      const events = parseLegacyEventsJson(
+        JSON.stringify(layout[legacyField] || [])
+      );
+      if (shouldWriteSceneLifecycleFunction(layout, name, events)) {
+        layout[legacyField] = events;
+        lifecycleFunctions.push(name);
+      } else if (name === 'sceneUpdate') {
+        layout[legacyField] = [];
+      } else {
+        delete layout[legacyField];
       }
-    );
+    });
+    layout[LEGACY_SCENE_LIFECYCLE_PRESENCE_FIELD] = lifecycleFunctions;
     normalizeLayoutFragment(layout, 'uiSettings');
   });
   project.externalLayouts.forEach(external =>

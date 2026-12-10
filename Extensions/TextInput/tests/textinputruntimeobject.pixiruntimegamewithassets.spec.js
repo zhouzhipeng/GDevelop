@@ -2,10 +2,10 @@
 
 describe('gdjs.TextInputRuntimeObject (using a PixiJS RuntimeGame with DOM elements)', function () {
   /**
-   * @param {gdjs.RuntimeScene} runtimeScene
+   * @param {gdjs.RuntimeInstanceContainer} container
    */
-  const makeTextInputRuntimeObject = (runtimeScene) =>
-    new gdjs.TextInputRuntimeObject(runtimeScene, {
+  const makeTextInputRuntimeObject = (container) =>
+    new gdjs.TextInputRuntimeObject(container, {
       name: 'obj1',
       type: 'TextInput::TextInputObject',
       variables: [],
@@ -240,6 +240,44 @@ describe('gdjs.TextInputRuntimeObject (using a PixiJS RuntimeGame with DOM eleme
 
     // Clean up - not mandatory but to avoid overloading the testing browser.
     runtimeScene.unloadScene();
+  });
+
+  it('hides and restores the DOM element when its prefab is hidden and shown', async () => {
+    const { runtimeScene, gameDomElementContainer } =
+      await setupObjectAndGetDomElementContainer();
+    try {
+      const prefab = new gdjs.CustomRuntimeObject2D(runtimeScene, {
+        name: 'MyCustomObject',
+        type: 'MyExtension::MyEventsBasedObject',
+        variant: '',
+        isInnerAreaFollowingParentSize: false,
+        variables: [],
+        behaviors: [],
+        effects: [],
+        content: {},
+      });
+      runtimeScene.addObject(prefab);
+      const childContainer = prefab.getChildrenContainer();
+      childContainer.addObject(makeTextInputRuntimeObject(childContainer));
+
+      const forms = gameDomElementContainer.querySelectorAll('form');
+      expect(forms.length).to.be(2);
+      const [sceneForm, prefabForm] = Array.from(forms);
+      const render = () => runtimeScene.renderAndStep(1000 / 60);
+      render();
+      expect(prefabForm.style.display).to.be('initial');
+
+      prefab.hide(true);
+      render();
+      expect(prefabForm.style.display).to.be('none');
+      expect(sceneForm.style.display).to.be('initial');
+
+      prefab.hide(false);
+      render();
+      expect(prefabForm.style.display).to.be('initial');
+    } finally {
+      runtimeScene.unloadScene();
+    }
   });
 
   it('hides the DOM element when the object is far from the camera', async () => {

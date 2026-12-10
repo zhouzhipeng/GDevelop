@@ -399,14 +399,41 @@ describe('GDevelop Language (GDL) multi-file project format', () => {
     ).toBeNull();
   });
 
-  test('rejects missing or mutable lifecycle function identity', () => {
-    const missingUpdate = decomposeLegacyProjectToFiles(projectFixture);
-    delete missingUpdate['game://scenes/Main/functions/sceneUpdate.gdl'];
-    delete missingUpdate['game://scenes/Main/functions/sceneUpdate.events'];
-    expect(() => composeLegacyProjectFromFiles(missingUpdate)).toThrow(
-      expect.objectContaining({ code: 'MULTIFILE_MISSING_FILE' })
-    );
+  test.each([false, true])(
+    'round-trips a scene without sceneUpdate (empty signal handler attached: %s)',
+    includeEmptySignal => {
+      const project = JSON.parse(JSON.stringify(projectFixture));
+      const layout = project.layouts[0];
+      layout.sceneLifecycleFunctions = ['sceneLoad'];
+      layout.sceneLoadEvents = [standardEvent()];
+      layout.events = [];
+      if (includeEmptySignal) {
+        layout.sceneLifecycleFunctions.push('sceneSignal');
+        layout.sceneSignalEvents = [];
+      }
 
+      const files = decomposeLegacyProjectToFiles(project);
+      const reconstructed = composeLegacyProjectFromFiles(files);
+
+      expect(
+        files['game://scenes/Main/functions/sceneUpdate.gdl']
+      ).toBeUndefined();
+      expect(reconstructed.layouts[0].sceneLifecycleFunctions).toEqual([
+        'sceneLoad',
+      ]);
+      expect(reconstructed.layouts[0].events).toEqual([]);
+      expect(
+        getLegacyProjectFirstDifferenceDescription(project, reconstructed)
+      ).toBeNull();
+
+      reconstructed.layouts[0].sceneLoadEvents = [];
+      expect(
+        getLegacyProjectFirstDifferenceDescription(project, reconstructed)
+      ).not.toBeNull();
+    }
+  );
+
+  test('rejects mutable lifecycle function identity', () => {
     const mutableRole = decomposeLegacyProjectToFiles(projectFixture);
     const settingsUri = 'game://scenes/Main/functions/sceneUpdate.gdl';
     mutableRole[settingsUri] = mutableRole[settingsUri].replace(

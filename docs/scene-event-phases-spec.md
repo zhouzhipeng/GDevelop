@@ -12,13 +12,14 @@ body. There is no paired body file or per-function directory.
 | --- | --- | --- | --- |
 | `sceneLoad` | 0 | Omit when its event list is empty | Once on the first active frame, before scene signal handlers and update |
 | `sceneSignal` | 1 | Omit when its event list is empty | Once per delivered scene signal, in delivery order |
-| `sceneUpdate` | 2 | Required, including an empty body | Every active frame, including the first |
+| `sceneUpdate` | 2 | Present when attached, including an empty body | Every active frame, including the first |
 | `sceneUnload` | 3 | Omit when its event list is empty | Synchronously before the scene and its objects are unloaded |
 
-The storage reader rejects a missing `sceneUpdate`, an empty optional lifecycle
-file, or metadata that differs from the fixed registry. Do not infer presence
-from editor UI proposals. Preserve the generated lifecycle signature when
-editing a body.
+A scene can omit `sceneUpdate`. Saving a scene after deleting this function
+removes its source file. A scene with no lifecycle functions can omit the entire
+`functions` directory. The storage reader rejects empty `sceneLoad`,
+`sceneSignal`, and `sceneUnload` files, and metadata that differs from the fixed
+registry. Preserve the generated lifecycle signature when editing a body.
 
 All roles have `functionType = "Action"`, `folder = ["Lifecycle"]`,
 `lifecycleRole` equal to their name, `private = true`, `async = false`, an empty
