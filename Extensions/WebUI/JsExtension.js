@@ -44,18 +44,18 @@ module.exports = {
         .setLabel(_('Accessible title'));
       properties
         .getOrCreate('fillViewport')
-        .setValue(content.fillViewport ? '1' : '0')
+        .setValue(content.fillViewport ? 'true' : 'false')
         .setType('boolean')
         .setLabel(_('Fill the viewport'));
       properties
         .getOrCreate('trusted')
-        .setValue(content.trusted ? '1' : '0')
+        .setValue(content.trusted ? 'true' : 'false')
         .setType('boolean')
         .setLabel(_('Allow same-origin access'))
         .setDescription(_('Use only for trusted project pages.'));
       properties
         .getOrCreate('focusOnLoad')
-        .setValue(content.focusOnLoad ? '1' : '0')
+        .setValue(content.focusOnLoad ? 'true' : 'false')
         .setType('boolean')
         .setLabel(_('Focus when ready'));
       properties
