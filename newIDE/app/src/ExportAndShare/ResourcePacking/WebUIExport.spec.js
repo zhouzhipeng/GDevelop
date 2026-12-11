@@ -21,6 +21,9 @@ test('keeps Web UI files and nested relative URLs in a packed HTML5 export', asy
     .getObjects()
     .insertNewObject(project, 'WebUI::Panel', 'Panel', 0);
   object.getConfiguration().updateProperty('entry', 'first/index.html');
+  object
+    .getConfiguration()
+    .updateProperty('desktopServiceMethods', 'snapshot, saveSettings');
 
   try {
     const fixtures = {
@@ -66,6 +69,9 @@ test('keeps Web UI files and nested relative URLs in a packed HTML5 export', asy
     await packResourcesInFolder({ exportDir: output, onProgress: () => {} });
     const data = readProjectDataFromDataJs(
       await fs.readFile(path.join(output, 'data.js'), 'utf8')
+    );
+    expect(data.layouts[0].objects[0].content.desktopServiceMethods).toBe(
+      'snapshot, saveSettings'
     );
     expect(data.resources.resources).toEqual(
       expect.arrayContaining([

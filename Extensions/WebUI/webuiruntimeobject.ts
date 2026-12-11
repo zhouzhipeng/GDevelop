@@ -6,6 +6,7 @@ namespace gdjs {
       fillViewport?: boolean;
       trusted?: boolean;
       focusOnLoad?: boolean;
+      desktopServiceMethods?: string;
     };
   };
 
@@ -39,6 +40,7 @@ namespace gdjs {
     private _incoming: { name: string; payload: string }[] = [];
     private _handlers = new Map<string, WebUIRequestHandler>();
     private _requests = new Set<number>();
+    private _desktopServiceMethods: Set<string>;
     private _frameLayout = '';
     private _point: FloatPoint = [0, 0];
     private _entryFile = '';
@@ -54,6 +56,9 @@ namespace gdjs {
     ) {
       super(container, data, instanceData);
       this._content = data.content;
+      this._desktopServiceMethods = this._parseDesktopServiceMethods(
+        data.content.desktopServiceMethods
+      );
       this.onCreated();
     }
 
@@ -70,6 +75,14 @@ namespace gdjs {
       newData: WebUIData
     ): boolean {
       this._content = newData.content;
+      if (
+        oldData.content.desktopServiceMethods !==
+        newData.content.desktopServiceMethods
+      ) {
+        this._desktopServiceMethods = this._parseDesktopServiceMethods(
+          newData.content.desktopServiceMethods
+        );
+      }
       if (oldData.content.entry !== newData.content.entry) {
         this._interfaceInitialized = false;
       }
@@ -276,7 +289,7 @@ namespace gdjs {
         return;
       }
       if (
-        type !== 'request' ||
+        (type !== 'request' && type !== 'desktop-service') ||
         typeof id !== 'number' ||
         !Number.isSafeInteger(id)
       )
@@ -285,10 +298,27 @@ namespace gdjs {
         return;
       this._requests.add(id);
       try {
-        const handler = this._handlers.get(name);
-        if (!handler) throw new Error('Unknown Web UI request');
         if (this._paused) throw new Error('The Web UI scene is paused');
-        const result = JSON.stringify(await handler(value));
+        let response: unknown;
+        if (type === 'desktop-service') {
+          if (!this._desktopServiceMethods.has(name)) {
+            throw new Error('Desktop service method is not allowed.');
+          }
+          if (!value || typeof value !== 'object' || Array.isArray(value)) {
+            throw new Error('Desktop service parameters must be an object.');
+          }
+          response =
+            (await gdjs.evtTools.desktopService.invoke(
+              this.getRuntimeScene(),
+              name,
+              value
+            )) ?? null;
+        } else {
+          const handler = this._handlers.get(name);
+          if (!handler) throw new Error('Unknown Web UI request');
+          response = await handler(value);
+        }
+        const result = JSON.stringify(response);
         if (
           typeof result !== 'string' ||
           result.length > webUIMaxMessageLength
@@ -309,6 +339,15 @@ namespace gdjs {
       } finally {
         if (port === this._port) this._requests.delete(id);
       }
+    }
+
+    private _parseDesktopServiceMethods(methods?: string): Set<string> {
+      return new Set(
+        (methods || '')
+          .split(',')
+          .map((method) => method.trim())
+          .filter(Boolean)
+      );
     }
 
     /** Register a handler for one request name on this instance. */

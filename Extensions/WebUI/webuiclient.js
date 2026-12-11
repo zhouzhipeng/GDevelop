@@ -123,6 +123,26 @@
     { once: true }
   );
 
+  async function request(type, name, value) {
+    const payload = serialize(name, value);
+    await connection;
+    if (pending.size >= maxPending)
+      throw new Error('Too many pending Web UI requests');
+    const requestId = ++id;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        pending.delete(requestId);
+        const error = new Error(
+          'Web UI request timed out before the result was confirmed'
+        );
+        error.uncertain = true;
+        reject(error);
+      }, 32000);
+      pending.set(requestId, { resolve, reject, timer });
+      port.postMessage({ type, id: requestId, name, payload });
+    });
+  }
+
   window.GDevelopWebUI = Object.freeze({
     connect: () => connection,
     getInput(name) {
@@ -141,24 +161,10 @@
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    async request(name, value = null) {
-      const payload = serialize(name, value);
-      await connection;
-      if (pending.size >= maxPending)
-        throw new Error('Too many pending Web UI requests');
-      const requestId = ++id;
-      return new Promise((resolve, reject) => {
-        const timer = setTimeout(() => {
-          pending.delete(requestId);
-          const error = new Error(
-            'Web UI request timed out before the result was confirmed'
-          );
-          error.uncertain = true;
-          reject(error);
-        }, 32000);
-        pending.set(requestId, { resolve, reject, timer });
-        port.postMessage({ type: 'request', id: requestId, name, payload });
-      });
-    },
+    request: (name, value = null) => request('request', name, value),
+    desktopService: Object.freeze({
+      invoke: (method, params = {}) =>
+        request('desktop-service', method, params),
+    }),
   });
 })();

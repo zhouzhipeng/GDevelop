@@ -23,6 +23,7 @@ module.exports = {
       fillViewport: false,
       trusted: false,
       focusOnLoad: false,
+      desktopServiceMethods: '',
     };
 
     implementation.content = { ...defaults };
@@ -57,6 +58,16 @@ module.exports = {
         .setValue(content.focusOnLoad ? '1' : '0')
         .setType('boolean')
         .setLabel(_('Focus when ready'));
+      properties
+        .getOrCreate('desktopServiceMethods')
+        .setValue(content.desktopServiceMethods || '')
+        .setType('string')
+        .setLabel(_('Allowed desktop service methods'))
+        .setDescription(
+          _(
+            'Comma-separated method names this panel may call. Leave empty to deny all desktop service requests.'
+          )
+        );
       return properties;
     };
 
