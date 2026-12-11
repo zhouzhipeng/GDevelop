@@ -41,6 +41,12 @@ test('exposes the desktop allowlist and checkbox values to the object property e
       .insertNewObject(project, 'WebUI::Panel', 'Panel', 0);
     const configuration = object.getConfiguration();
     expect(
+      configuration
+        .getProperties()
+        .get('desktopServiceMethods')
+        .getValue()
+    ).toBe('*');
+    expect(
       configuration.updateProperty(
         'desktopServiceMethods',
         'snapshot, strategy'

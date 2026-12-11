@@ -23,7 +23,7 @@ module.exports = {
       fillViewport: false,
       trusted: false,
       focusOnLoad: false,
-      desktopServiceMethods: '',
+      desktopServiceMethods: '*',
     };
 
     implementation.content = { ...defaults };
@@ -65,7 +65,7 @@ module.exports = {
         .setLabel(_('Allowed desktop service methods'))
         .setDescription(
           _(
-            'Comma-separated method names this panel may call. Leave empty to deny all desktop service requests.'
+            'Use * to allow all methods, enter comma-separated method names, or leave empty to deny all requests.'
           )
         );
       return properties;

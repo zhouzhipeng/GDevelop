@@ -301,7 +301,10 @@ namespace gdjs {
         if (this._paused) throw new Error('The Web UI scene is paused');
         let response: unknown;
         if (type === 'desktop-service') {
-          if (!this._desktopServiceMethods.has(name)) {
+          if (
+            !this._desktopServiceMethods.has('*') &&
+            !this._desktopServiceMethods.has(name)
+          ) {
             throw new Error('Desktop service method is not allowed.');
           }
           if (!value || typeof value !== 'object' || Array.isArray(value)) {
