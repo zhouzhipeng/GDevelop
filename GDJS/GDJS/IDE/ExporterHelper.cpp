@@ -4,12 +4,14 @@
  * reserved. This project is released under the MIT License.
  */
 #include "GDJS/IDE/ExporterHelper.h"
+#include "GDJS/IDE/Exporter.h"
 
 #if defined(EMSCRIPTEN)
 #include <emscripten.h>
 #endif
 #include <algorithm>
 #include <array>
+#include <regex>
 #include <fstream>
 #include <functional>
 #include <sstream>
@@ -1715,6 +1717,104 @@ bool ExporterHelper::ExportIncludesAndLibs(
   return true;
 }
 
+namespace {
+
+constexpr const char* webUIClientFilename = "__gdevelop_web_ui.js";
+
+bool IncludesWebUIClient(const std::string& attributes) {
+  // Tokenize attributes so text inside another attribute cannot look like src.
+  static const std::regex attribute(
+      R"ATTR(([^\s=/'"<>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?)ATTR");
+  for (std::sregex_iterator it(attributes.begin(), attributes.end(), attribute), end;
+       it != end; ++it) {
+    if (gd::String::FromUTF8((*it)[1].str()).LowerCase() != "src") continue;
+    auto value = (*it)[2].str() + (*it)[3].str() + (*it)[4].str();
+    value = value.substr(0, value.find_first_of("?#"));
+    return value == webUIClientFilename ||
+           value == std::string("./") + webUIClientFilename;
+  }
+  return false;
+}
+
+}  // namespace
+
+gd::String Exporter::InjectWebUIClient(const gd::String& html) {
+  // Keep the original document intact, including its doctype and CSP meta.
+  // Recognize opening tags only in document markup, outside raw text and templates.
+  const std::string source = html.ToUTF8();
+  auto insertion = source.size();
+  std::string rawTextElement;
+  unsigned int templateDepth = 0;
+  std::size_t cursor = 0;
+  while ((cursor = source.find('<', cursor)) != std::string::npos) {
+    const auto tagStart = cursor++;
+    if (rawTextElement.empty() && source.compare(tagStart, 4, "<!--") == 0) {
+      const auto commentEnd = source.find("-->", cursor + 3);
+      if (commentEnd == std::string::npos) break;
+      cursor = commentEnd + 3;
+      continue;
+    }
+    if (cursor == source.size()) break;
+    const bool closing = source[cursor] == '/';
+    if (closing) ++cursor;
+    const auto nameStart = cursor;
+    cursor = source.find_first_of(" \t\n\r\f/><", cursor);
+    if (cursor == std::string::npos) break;
+    // Leave a nested '<' available for the next search.
+    if (cursor == nameStart || source[cursor] == '<') continue;
+    const auto name =
+        gd::String::FromUTF8(source.substr(nameStart, cursor - nameStart))
+            .LowerCase()
+            .ToUTF8();
+    if (!rawTextElement.empty() && (!closing || rawTextElement != name)) continue;
+
+    const auto attributesStart = cursor;
+    char quote = '\0';
+    for (; cursor < source.size(); ++cursor) {
+      const auto character = source[cursor];
+      if (quote) {
+        if (character == quote) quote = '\0';
+      } else if (character == '>' || character == '<') {
+        break;
+      } else if (character == '"' || character == '\'') {
+        quote = character;
+      }
+    }
+    if (cursor == source.size()) break;
+    if (source[cursor] != '>') continue;
+    const auto tagEnd = cursor++;
+    if (!rawTextElement.empty()) {
+      rawTextElement.clear();
+      continue;
+    }
+    if (name == "template") {
+      if (!closing) ++templateDepth;
+      else if (templateDepth) --templateDepth;
+      continue;
+    }
+    if (!closing &&
+        (name == "script" || name == "style" || name == "title" ||
+         name == "textarea" || name == "xmp" || name == "iframe" ||
+         name == "noembed" || name == "noframes" || name == "noscript")) {
+      rawTextElement = name;
+    }
+    if (templateDepth) continue;
+    if (!closing && name == "script" &&
+        IncludesWebUIClient(source.substr(attributesStart, tagEnd - attributesStart))) {
+      return html;  // Preserve existing authored client tags.
+    }
+    if ((!closing && (name == "script" || name == "body")) ||
+        (closing && (name == "head" || name == "html"))) {
+      insertion = std::min(insertion, tagStart);
+    }
+  }
+
+  std::string output = source;
+  output.insert(insertion, std::string("<script src=\"./") + webUIClientFilename +
+                               "\"></script>\n");
+  return gd::String::FromUTF8(output);
+}
+
 bool ExporterHelper::ExportResources(gd::AbstractFileSystem &fs,
                                      gd::Project &project,
                                      gd::String exportDir) {
@@ -1735,7 +1835,8 @@ bool ExporterHelper::ExportResources(gd::AbstractFileSystem &fs,
   }
 
   std::set<gd::String> webUIDirectories;
-  const gd::String clientFile = "__gdevelop_web_ui.js";
+  const gd::String clientFile = webUIClientFilename;
+  std::set<gd::String> webUIHtmlFiles;
   for (const auto &resourceName : resourcesManager.GetAllResourceNames()) {
     const auto &resource = resourcesManager.GetResource(resourceName);
     if (resource.GetKind() != "web") continue;
@@ -1749,6 +1850,7 @@ bool ExporterHelper::ExportResources(gd::AbstractFileSystem &fs,
     const auto extension = file.substr(extensionPosition).LowerCase();
     if (extension == ".html" || extension == ".htm") {
       webUIDirectories.insert(fs.DirNameFrom(file));
+      webUIHtmlFiles.insert(exportDir + "/" + file);
     }
   }
   const gd::String source = gdjsRoot + "/Runtime/Extensions/WebUI/webuiclient.js";
@@ -1756,6 +1858,14 @@ bool ExporterHelper::ExportResources(gd::AbstractFileSystem &fs,
     const gd::String output = exportDir + "/" + directory + "/" + clientFile;
     if (!fs.CopyFile(source, output)) {
       gd::LogError(_("Unable to export the Web UI client to ") + output);
+      return false;
+    }
+  }
+  for (const auto &file : webUIHtmlFiles) {
+    const auto html = fs.ReadFile(file);
+    const auto prepared = Exporter::InjectWebUIClient(html);
+    if (prepared != html && !fs.WriteToFile(file, prepared)) {
+      gd::LogError(_("Unable to prepare the Web UI document ") + file);
       return false;
     }
   }

@@ -4817,6 +4817,7 @@ interface Exporter {
 
     boolean ExportProjectForPixiPreview([Const, Ref] PreviewExportOptions options);
     boolean ExportWholePixiProject([Const, Ref] ExportOptions options);
+    [Const, Value] DOMString STATIC_InjectWebUIClient([Const] DOMString html);
     void SerializeProjectData(
         [Const, Ref] Project project,
         [Const, Ref] PreviewExportOptions options,

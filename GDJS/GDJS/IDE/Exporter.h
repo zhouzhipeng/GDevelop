@@ -51,6 +51,9 @@ class Exporter {
    */
   bool ExportWholePixiProject(const ExportOptions& options);
 
+  /** Prepare a packaged HTML document for use by a Web UI object. */
+  static gd::String InjectWebUIClient(const gd::String& html);
+
   /**
    * \brief Return the error that occurred during the last export.
    */

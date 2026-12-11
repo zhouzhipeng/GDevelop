@@ -4,6 +4,7 @@ declare class gdjsExporter {
   setCodeOutputDirectory(path: string): void;
   exportProjectForPixiPreview(options: gdPreviewExportOptions): boolean;
   exportWholePixiProject(options: gdExportOptions): boolean;
+  static injectWebUIClient(html: string): string;
   serializeProjectData(project: gdProject, options: gdPreviewExportOptions, projectDataElement: gdSerializerElement): void;
   serializeRuntimeGameOptions(options: gdPreviewExportOptions, runtimeGameOptionsElement: gdSerializerElement): void;
   getLastError(): string;

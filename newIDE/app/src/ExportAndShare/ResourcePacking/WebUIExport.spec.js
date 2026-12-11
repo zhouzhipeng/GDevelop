@@ -27,6 +27,8 @@ test('keeps Web UI files and nested relative URLs in a packed HTML5 export', asy
       'first/index.html': '<link rel="stylesheet" href="assets/panel.css">',
       'first/assets/panel.css': 'body { color: red; }',
       'second/index.html': '<script src="assets/panel.js"></script>',
+      'legacy/index.html':
+        '<script defer src="./__gdevelop_web_ui.js"></script>',
       'second/assets/panel.js': 'document.title = "Second panel";',
     };
     for (const file of Object.keys(fixtures)) {
@@ -74,9 +76,24 @@ test('keeps Web UI files and nested relative URLs in a packed HTML5 export', asy
       ])
     );
     for (const file of Object.keys(fixtures)) {
-      expect(
-        await fs.readFile(path.join(output, '__gdevelop_web', file), 'utf8')
-      ).toBe(fixtures[file]);
+      const exported = await fs.readFile(
+        path.join(output, '__gdevelop_web', file),
+        'utf8'
+      );
+      expect(await fs.readFile(path.join(root, file), 'utf8')).toBe(
+        fixtures[file]
+      );
+      if (file === 'first/index.html') {
+        expect(exported).toBe(
+          fixtures[file] + '<script src="./__gdevelop_web_ui.js"></script>\n'
+        );
+      } else if (file === 'second/index.html') {
+        expect(exported).toBe(
+          '<script src="./__gdevelop_web_ui.js"></script>\n' + fixtures[file]
+        );
+      } else {
+        expect(exported).toBe(fixtures[file]);
+      }
     }
     expect(
       await fs.pathExists(
@@ -88,3 +105,22 @@ test('keeps Web UI files and nested relative URLs in a packed HTML5 export', asy
     await fs.remove(root);
   }
 }, 30000);
+
+test('injects once after head metadata and before the first page script', () => {
+  const html = [
+    '<!doctype html><HTML><HEAD data-note=">">',
+    '<meta charset="utf-8">',
+    '<meta http-equiv="Content-Security-Policy" content="script-src \'self\'">',
+    '<!-- <script src="__gdevelop_web_ui.js"></script> -->',
+    '<title>仪表盘</title>',
+    '<template><script src="./__gdevelop_web_ui.js"></script></template>',
+    `<script data-example='src="./__gdevelop_web_ui.js"'>start();</script>`,
+    '</HEAD><BODY></BODY></HTML>',
+  ].join('\n');
+  const injected = '<script src="./__gdevelop_web_ui.js"></script>\n';
+  const prepared = gd.Exporter.injectWebUIClient(html);
+  expect(prepared).toBe(
+    html.replace('<script data-example', injected + '<script data-example')
+  );
+  expect(gd.Exporter.injectWebUIClient(prepared)).toBe(prepared);
+});

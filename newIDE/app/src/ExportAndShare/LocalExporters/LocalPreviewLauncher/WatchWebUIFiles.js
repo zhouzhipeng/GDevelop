@@ -77,7 +77,16 @@ export function watchWebUIFiles(
         ) {
           throw new Error('Expected a regular Web UI file');
         }
-        fs.copyFileSync(source, path.join(outputDir, prefix, relativePath));
+        const destination = path.join(outputDir, prefix, relativePath);
+        if (/\.html?$/i.test(relativePath)) {
+          const html = fs.readFileSync(source, 'utf8');
+          fs.writeFileSync(
+            destination,
+            global.gd.Exporter.injectWebUIClient(html)
+          );
+        } else {
+          fs.copyFileSync(source, destination);
+        }
         changed.push(
           [prefix, ...relativePath.split('/')].map(encodeURIComponent).join('/')
         );
